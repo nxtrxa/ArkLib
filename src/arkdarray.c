@@ -22,7 +22,7 @@ next_capacity (sz current_, sz needed_, sz grow_factor_num_) __attr_noexcept__ {
 	return (next_capacity >= needed_) ? next_capacity : needed_;
 }
 
-ARKEXPORT __decl_overloadable__ ark_darray_expect_t
+ARKEXPORT __decl_overloadable__ ark_darray_expect
 ark_make_darray_fn (ark_allocator allocator_, sz capacity_, sz hdr_sz_, sz elem_sz_, sz alignment_) {
 	$assert_internal (ark_math_is_pow2 (alignment_) && "alignment must be a power of 2");
 	$assert_internal (elem_sz_ > 0 && "invalid element size");
@@ -44,17 +44,17 @@ ark_make_darray_fn (ark_allocator allocator_, sz capacity_, sz hdr_sz_, sz elem_
 	return ark_expected ((u0*)da);
 }
 
-ARKEXPORT __decl_overloadable__ ark_darray_expect_t
+ARKEXPORT __decl_overloadable__ ark_darray_expect
 ark_make_darray_fn (ark_allocator allocator_, sz hdr_sz_, sz elem_sz_, sz alignment_) {
 	return ark_make_darray_fn (allocator_, ARK_DARRAY_INIT_CAPACITY, hdr_sz_, elem_sz_, alignment_);
 }
 
-ARKEXPORT __decl_overloadable__ ark_darray_expect_t
+ARKEXPORT __decl_overloadable__ ark_darray_expect
 ark_make_darray_fn (sz capacity_, sz hdr_sz_, sz elem_sz_, sz alignment_) {
 	return ark_make_darray_fn (ARK_G_DARRAY_DEFAULT_ALLOCATOR, capacity_, hdr_sz_, elem_sz_, alignment_);
 }
 
-ARKEXPORT ark_fault_t
+ARKEXPORT ark_darray_fault
 ark_darray_reserve_fn (ark_darray* darray_, sz capacity_, sz hdr_sz_, sz elem_sz_, sz alignment_) {
 	ark_darray da = *darray_;
 
@@ -78,9 +78,9 @@ ark_darray_reserve_fn (ark_darray* darray_, sz capacity_, sz hdr_sz_, sz elem_sz
 	return ARK_FAULT_SUCCESS;
 }
 
-ARKEXPORT ark_fault_t ark_darray_shrink_to_fit_fn (ark_darray* darray_, sz hdr_sz_, sz elem_sz_, sz alignment_) { }
+ARKEXPORT ark_darray_fault ark_darray_shrink_to_fit_fn (ark_darray* darray_, sz hdr_sz_, sz elem_sz_, sz alignment_) { }
 
-ARKEXPORT ark_fault_t
+ARKEXPORT ark_darray_fault
 ark_darray_grow_fn (ark_darray* darray_, sz extra_, f64 grow_factor_num_, sz hdr_sz_, sz elem_sz_, sz alignment_) {
 	sz needed;
 

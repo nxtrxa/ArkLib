@@ -9,7 +9,7 @@
 
 #import "allocators/sync/arksync_arena.h"
 #import "arkthread.h"
-#import "collections/arkdarray.h"
+#import "collections/arkarray.h"
 #import "collections/arkiterator.h"
 #import "math/arkbits.h"
 #import "math/arkpair.h"

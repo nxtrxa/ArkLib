@@ -7,6 +7,7 @@
 #import "core/arkexpect.h"
 #import "core/arkstring_view.h"
 
+
 ARK_BEGIN
 
 #ifdef ARK_NAMESPACE
@@ -30,15 +31,15 @@ ARK_BEGIN
 		Occs_                                                                                                          \
 	)
 
-ARK_DECL_FAULTS (ARK_BMH, INVALID_PATTERN, ZERO_OCCURENCES);
+ark_faultdefs (INVALID_PATTERN, ZERO_OCCURENCES);
 
 typedef ark_darray (u32) offsets_t;
 
-ARKAPI __decl_overloadable__ ark_expect (ARK_BMH, offsets_t) ark_string_find_offsets_fn (
+ARKAPI __decl_overloadable__ ark_expect (offsets_t) ark_string_find_offsets_fn (
 	ark_allocator allocator_, ark_string_view haystack_, ark_string_view pattern_, u32* __noalias__ occs_
 ) __attr_noexcept__;
 
-ARKAPI __decl_overloadable__ __decl_flatten__ ark_expect (ARK_BMH, offsets_t) ark_string_find_offsets_fn (
+ARKAPI __decl_overloadable__ __decl_flatten__ ark_expect (offsets_t) ark_string_find_offsets_fn (
 	ark_string_view haystack_, ark_string_view pattern_, u32* __noalias__ occs_
 ) __attr_noexcept__;
 

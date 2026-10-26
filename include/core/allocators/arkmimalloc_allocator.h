@@ -13,7 +13,7 @@
 #ifndef ARK_MIMALLOC_ALLOCATOR_H_
 #define ARK_MIMALLOC_ALLOCATOR_H_
 
-#include "interfaces/arkallocator.h"
+#include "interfaces/arkallocator_interface.h"
 #include "mimalloc/include/mimalloc.h"
 
 #define ARK_MIMALLOC_ALLOCATOR                                                                                         \

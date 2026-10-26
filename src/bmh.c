@@ -5,15 +5,10 @@
 
 ARK_BEGIN
 
-ARKEXPORT __decl_overloadable__
-ark_expect (ARK_BMH, offsets_t) ark_string_find_offsets_fn (
-	ark_allocator	 allocator_,
-	ark_string_view	 haystack_,
-	ark_string_view	 pattern_,
-	u32* __noalias__ occs_
+ARKEXPORT __decl_overloadable__ ark_expect (offsets_t) ark_string_find_offsets_fn (
+	ark_allocator allocator_, ark_string_view haystack_, ark_string_view pattern_, u32* __noalias__ occs_
 ) {
-	if (pattern_._len > haystack_._len || pattern_._len == 0)
-		return ark_unexpected (ARK_BMH, INVALID_PATTERN);
+	if (pattern_._len > haystack_._len || pattern_._len == 0) return ark_unexpected (INVALID_PATTERN);
 	ark_darray (u32) offsets = ark_make_darray (u32, allocator_, 4).unwrap;
 	ucstring haystack		 = (ucstring)haystack_._data;
 	ucstring pattern		 = (ucstring)pattern_._data;
@@ -43,18 +38,15 @@ ark_expect (ARK_BMH, offsets_t) ark_string_find_offsets_fn (
 	*occs_ = occ_count;
 	if (occ_count == 0) {
 		ark_destroy_darray (offsets);
-		return ark_unexpected (ARK_BMH, ZERO_OCCURENCES);
+		return ark_unexpected (ZERO_OCCURENCES);
 	}
-	return ark_expected (ARK_BMH, offsets);
+	return ark_expected (offsets);
 }
 
-ARKAPI __decl_overloadable__
-ark_expect (ARK_BMH, offsets_t) ark_string_find_offsets_fn (
+ARKAPI __decl_overloadable__ ark_expect (offsets_t) ark_string_find_offsets_fn (
 	ark_string_view haystack_, ark_string_view pattern_, u32* __noalias__ occs_
 ) {
-	return ark_string_find_offsets_fn (
-		ARK_LIBC_ALLOCATOR, haystack_, pattern_, occs_
-	);
+	return ark_string_find_offsets_fn (ARK_LIBC_ALLOCATOR, haystack_, pattern_, occs_);
 }
 
 ARK_END

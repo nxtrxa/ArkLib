@@ -7,6 +7,8 @@
 
 ARK_BEGIN
 
+#define ARK_EXPECT_CONTEXT ARK_DARRAY
+
 #ifdef ARK_NAMESPACE
 	#define darray				  ark_darray
 	#define darray_t			  ark_darray_t
@@ -72,6 +74,12 @@ enum {
 
 static constexpr sz ARK_LC_DARRAY_MIN_ALIGNMENT = alignof (u0*) > alignof (sz) ? alignof (u0*) : alignof (sz);
 
+ark_faultdefs (OUT_OF_MEMORY, SIZE_OVERFLOW, OUT_OF_RANGE);
+
+typedef ark_expect (u0_p) ark_darray_expect;
+
+typedef ark_fault ark_darray_fault;
+
 #define ark_darray_alignment(Type_)                                                                                    \
 	(alignof (Type_) > ARK_LC_DARRAY_MIN_ALIGNMENT) ? alignof (Type_) : ARK_LC_DARRAY_MIN_ALIGNMENT
 
@@ -86,6 +94,10 @@ static constexpr sz ARK_LC_DARRAY_MIN_ALIGNMENT = alignof (u0*) > alignof (sz) ?
 	}
 
 #define ark_darray(Type_) ark_darray_def (Type_)*
+
+typedef ark_darray_def (u0_p) ark_darray_t;
+
+typedef ark_darray (u0_p) ark_darray;
 
 #define ark_class_darray(Except_Handler_, Type_, Da_, ...)                                                             \
 	__attr_cleanup__ (ark_darray_cleanup) ark_darray (Type_)                                                           \
@@ -140,7 +152,7 @@ static constexpr sz ARK_LC_DARRAY_MIN_ALIGNMENT = alignof (u0*) > alignof (sz) ?
  * @param Capacity_ <optional> [default : `ARK_DARRAY_INIT_CAPACITY`] : darray initial capacity.
  * @param Alloc_Or_Cap_ <optional> : dispatches on type to `Allocator` or `Capacity_`
  *
- * @return ark_darray_expect_t : a pointer to the new allocated darray or an `ark_fault_t` on error
+ * @return ark_expect (u0_p) : a pointer to the new allocated darray or an `ark_darray_fault` on error
  *
  * `ARK_DARRAY_INIT_CAPACITY` inherits its value by the global macro `ARK_G_DARRAY_INIT_CAPACITY`.
  * Therefore it can be redefined to the user desired value. Default is 16.
@@ -160,7 +172,14 @@ static constexpr sz ARK_LC_DARRAY_MIN_ALIGNMENT = alignof (u0*) > alignof (sz) ?
 	__ark_darray_reserve_ (ark_pp_unique_id (__result_), ark_pp_unique_id (__cap_), (Da_), (Capacity_))
 
 #define ark_darray_push_back(Da_, ...)                                                                                 \
-	__ark_darray_push_back_ (ark_pp_unique_id (__result_), ark_pp_unique_id (__elem_), (Da_), __VA_ARGS__)
+	__ark_darray_push_back_ (                                                                                          \
+		ark_pp_unique_id (__result_),                                                                                  \
+		ark_pp_unique_id (__elem_),                                                                                    \
+		ark_pp_unique_id (__offset_),                                                                                  \
+		ark_pp_unique_id (__begin_),                                                                                   \
+		(Da_),                                                                                                         \
+		__VA_ARGS__                                                                                                    \
+	)
 
 #define ark_darray_vpush_back(Da_, ...)                                                                                \
 	__ark_darray_vpush_back_ (                                                                                         \
@@ -223,13 +242,12 @@ static constexpr sz ARK_LC_DARRAY_MIN_ALIGNMENT = alignof (u0*) > alignof (sz) ?
 #define __ark_darray_cast_(Da_) ark_reinterpret_cast (ark_darray*, &(Da_))
 #define __ark_darray_end_(Da_)	((u8*)(Da_)->_data + ((Da_)->_size * sizeof ((Da_)->_data[0])))
 
-#define __ark_darray_auth_type_(Da_, Type_)                                                                            \
-	$static_assert ($typematch ((Da_)->_data[0], Type_) || ($is_real ((Da_)->_data[0]) && $is_real (Type_)))
+#define __ark_darray_auth_type_(Da_, Elem_) $static_assert (ark_darray_elemszof (Da_) == sizeof (Elem_))
 
 #define __ark_darray_reserve_(R_, C_, Da_, Capacity_)                                                                  \
 	({                                                                                                                 \
-		ark_darray_expect_t R_;                                                                                        \
-		sz					C_ = Capacity_;                                                                            \
+		ark_darray_fault R_;                                                                                           \
+		sz				 C_ = Capacity_;                                                                               \
 		if (C_ > ark_darray_capacity (Da_)) {                                                                          \
 			R_ = ark_darray_reserve_fn (__ark_darray_cast_ (Da_), Capacity_, ark_darray_meta (Da_));                   \
 		} else if (C_ < ark_darray_capacity (Da_)) {                                                                   \
@@ -238,21 +256,11 @@ static constexpr sz ARK_LC_DARRAY_MIN_ALIGNMENT = alignof (u0*) > alignof (sz) ?
 		R_;                                                                                                            \
 	})
 
-#define __ark_darray_push_back_(R_, E_, Da_, ...)                                                                      \
+#define __ark_darray_push_back_(R_, E_, OFF_, P_, Da_, ...)                                                            \
 	({                                                                                                                 \
-		__ark_darray_auth_type_ (Da_, (__VA_ARGS__));                                                                  \
 		ark_darray_typeof (Da_) E_ = __VA_ARGS__;                                                                      \
-		int R_;                                                                                                        \
-		$unlikely (Da_->_size >= Da_->_capacity) {                                                                     \
-			R_ = ark_darray_grow_fn (__ark_darray_cast_ (Da_), 1, ARK_DARRAY_GROWTH_NUM, ark_darray_meta (Da_));       \
-			if (ark_expect_ok (R_)) Da_->_data[Da_->_size++] = E_;                                                     \
-		}                                                                                                              \
-		else {                                                                                                         \
-			sz	__offset_			 = (Da_->_size) ? sizeof (Da_->_data[0]) : 0;                                      \
-			u0* __begin_			 = ((u8*)Da_->_data + __offset_);                                                  \
-			R_						 = ark_expected (ARK_DARRAY, __begin_);                                            \
-			Da_->_data[Da_->_size++] = ark_reinterpret_cast (ark_darray_typeof (Da_), E_);                             \
-		};                                                                                                             \
+		ark_darray_fault R_		   = {};                                                                               \
+		R_						   = ark_darray_need_to_grow (__ark_darray_cast_ (Da_), 1, ark_darray_meta (Da_));     \
 		R_;                                                                                                            \
 	})
 
@@ -265,8 +273,8 @@ static constexpr sz ARK_LC_DARRAY_MIN_ALIGNMENT = alignof (u0*) > alignof (sz) ?
 #define __ark_darray_append_(R_, C_, Da_, Src_, Count_, Elem_Sz_)                                                      \
 	({                                                                                                                 \
 		__ark_darray_auth_type_ (Da_, Src_[0]);                                                                        \
-		ark_darray_expect_t R_;                                                                                        \
-		sz					C_ = Count_;                                                                               \
+		ark_expect (u0*) R_;                                                                                           \
+		sz C_ = Count_;                                                                                                \
 		$unlikely (C_ > Da_->_capacity - Da_->_size) {                                                                 \
 			R_ = ark_darray_grow_fn (__ark_darray_cast_ (Da_), C_, ARK_DARRAY_GROWTH_NUM, ark_darray_meta (Da_));      \
 			if (ark_expect_ok (R_)) {                                                                                  \
@@ -284,34 +292,34 @@ static constexpr sz ARK_LC_DARRAY_MIN_ALIGNMENT = alignof (u0*) > alignof (sz) ?
 		R_;                                                                                                            \
 	})
 
-#define ARK_EXPECT_CONTEXT ARK_DARRAY
+ARKAPI __decl_overloadable__ __decl_nodiscard__ ark_expect (u0*) ark_make_darray_fn (
+	ark_allocator allocator_, sz capacity_, sz hdr_sz_, sz elem_sz_, sz alignment_
+) __attr_noexcept__;
 
-ark_faultdefs (OUT_OF_MEMORY, SIZE_OVERFLOW, OUT_OF_RANGE);
+ARKAPI __decl_overloadable__ __decl_nodiscard__ ark_expect (u0*) ark_make_darray_fn (
+	ark_allocator allocator_, sz hdr_sz_, sz elem_sz_, sz alignment_
+) __attr_noexcept__;
 
-typedef ark_darray_def (u0_p) ark_darray_t;
+ARKAPI __decl_overloadable__ __decl_nodiscard__
+ark_expect (u0*) ark_make_darray_fn (sz capacity_, sz hdr_sz_, sz elem_sz_, sz alignment_) __attr_noexcept__;
 
-typedef ark_darray (u0_p) ark_darray;
-
-typedef ark_expect (u0_p) ark_darray_expect_t;
-
-ARKAPI __decl_overloadable__ __decl_nodiscard__ ark_darray_expect_t
-ark_make_darray_fn (ark_allocator allocator_, sz capacity_, sz hdr_sz_, sz elem_sz_, sz alignment_) __attr_noexcept__;
-
-ARKAPI __decl_overloadable__ __decl_nodiscard__ ark_darray_expect_t
-ark_make_darray_fn (ark_allocator allocator_, sz hdr_sz_, sz elem_sz_, sz alignment_) __attr_noexcept__;
-
-ARKAPI __decl_overloadable__ __decl_nodiscard__ ark_darray_expect_t
-ark_make_darray_fn (sz capacity_, sz hdr_sz_, sz elem_sz_, sz alignment_) __attr_noexcept__;
-
-ARKAPI __decl_nodiscard__ ark_fault_t
+ARKAPI __decl_nodiscard__ ark_darray_fault
 ark_darray_reserve_fn (ark_darray* darray_, sz capacity_, sz hdr_sz_, sz elem_sz_, sz alignment_) __attr_noexcept__;
 
-ARKAPI __decl_nodiscard__ ark_fault_t
+ARKAPI __decl_nodiscard__ ark_darray_fault
 ark_darray_shrink_to_fit_fn (ark_darray* darray_, sz hdr_sz_, sz elem_sz_, sz alignment_) __attr_noexcept__;
 
-ARKAPI __decl_nodiscard__ ark_fault_t ark_darray_grow_fn (
+ARKAPI __decl_nodiscard__ ark_darray_fault ark_darray_grow_fn (
 	ark_darray* darray_, sz extra_, f64 grow_factor_num_, sz hdr_sz_, sz elem_sz_, sz alignment_
 ) __attr_noexcept__;
+
+// ark_expect (u0*) ark_darray_need_to_grow (ark_darray* da_, sz extra_, sz hdr_sz_, sz elem_sz_, sz alignment_) {
+// 	ark_darray da = *da_;
+// 	if (da->_size > da->_capacity - extra_) {
+// 		(da_, extra_, ARK_DARRAY_GROWTH_NUM, hdr_sz_, elem_sz_, alignment_);
+// 	} else {
+// 	}
+// }
 
 __decl_static_inline__ u0 ark_darray_cleanup (u0* darray_) {
 	ark_darray da = *ark_reinterpret_cast (ark_darray*, darray_);
