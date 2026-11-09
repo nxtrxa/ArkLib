@@ -10,12 +10,15 @@ int main () {
 
 	ark_darray_reserve (da, 32);
 
-	u32* slot = $catch (darray_push_back (da, 1), e, panic_on_fault (e)); // slot points to last element
+	u32* slot = $catch (darray_push_back (da, 1), e, printf ("fault: %s", e.to_str)); // slot points to last element
+
+	darray_push_back (da, 1);
+	darray_static_push_back (da, 2);
 
 	printf ("%p - %i\n", (u0*)slot, *slot);
 
 	// slot points to the first element in list (`1` here)
-	u32* slot_2 = $catch (darray_vpush_back (da, 2, 3, 4, 5, 6, 7, 8, 9), e, panic_on_fault (e));
+	u32* slot_2 = $catch (darray_vpush_back (da, 2, 3, 4, 5, 6, 7, 8, 9), e, printf ("fault: %s", e.to_str));
 
 	printf ("%p - %i\n", (u0*)slot_2, *slot_2);
 
@@ -36,8 +39,14 @@ int main () {
 		alignof (da)
 	);
 
-	$foreach (e $in_darray (da)) {
-		printf ("%i ", *e);
+
+	int a[] = {1, 2, 3, 4};
+	int b[] = {1, 2, 3, 4};
+
+	$foreach (i, a) {
+		$foreach (e, b) {
+			printf ("%i %i", *e, *i);
+		}
 	}
 
 	ark_destroy_darray (da);

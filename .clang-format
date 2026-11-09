@@ -71,7 +71,7 @@ IndentPPDirectives: BeforeHash   # None, AfterHash, BeforeHash
 BreakArrays: true
 
 ForEachMacros: ['$foreach', '$for']
-# AttributeMacros: ['ARK_ACENUM']
+IfMacros: ['$likely', '$unlikely', 'ark_expect_on_success', 'ark_expect_on_fault', '$catch_fault']
 
 Standard: c++20
 BreakConstructorInitializers: BeforeComma

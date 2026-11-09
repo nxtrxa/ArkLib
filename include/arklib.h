@@ -25,9 +25,6 @@
 	#define IMPORT_ARKLIB
 #endif
 
-#import "__arklib_attributes_.h"
-#import "__arklib_pputils_.h"
-
 #if defined(__linux__)
 	#define ARKLIB_OS_DIR linux
 #elif defined(_WIN32)
@@ -52,7 +49,6 @@
 	 */
 	#import "core/arkassoc_enum.h"
 	#import "core/arkbstring.h"
-	#import "core/arkexpect.h"
 	#import "core/arkistring_stream.h"
 	#import "core/arkiwstring_stream.h"
 	#import "core/arkkron.h"
@@ -76,7 +72,7 @@
 	#import "collections/arkarray.h"
 	#import "collections/arkdarray.h"
 	#import "collections/arkiterator.h"
-	#import "collections/arklinked_list.h"
+	#import "collections/arkllist.h"
 	#import "collections/arkslice.h"
 	#import "collections/arktrie.h"
 

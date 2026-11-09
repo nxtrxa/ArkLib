@@ -5,14 +5,6 @@
 
 ARK_BEGIN
 
-#ifdef ARK_NAMESPACE
-	#define CLASS		   ARK_CLASS
-	#define INTERNAL_CLASS ARK_INTERNAL_CLASS
-	#define INTERFACE	   ARK_INTERFACE
-	#define ENUM		   ARK_ENUM
-	#define UNION		   ARK_UNION
-#endif
-
 /* Type Class Identifiers matching __builtin_classify_type */
 enum {
 	ARK_INTEGER_TYPE_CLASS = 1,
@@ -50,50 +42,53 @@ enum {
 #define $typematch(T_, U_) ARK_TYPES_COMPATIBLE_P (typeof_unqual (T_), typeof_unqual (U_))
 #define $typeclass(Type_)  ARK_CLASSIFY_TYPE (Type_)
 
-#define $is_bool(Expr_)				 ($typeclass (Expr_) == $bool_type)
-#define $is_primitive_integer(Expr_) ($typeclass (Expr_) == $integer_type)
-#define $is_float(Expr_)			 ($typeclass (Expr_) == $float_type)
-#define $is_complex(Expr_)			 ($typeclass (Expr_) == $complex_type)
-#define $is_bitint(Expr_)			 ($typeclass (Expr_) == $bitint_type)
-#define $is_pointer(Expr_)			 ($typeclass (Expr_) == $pointer_type)
-#define $is_enum(Expr_)				 ($typeclass (Expr_) == $enum_type)
-#define $is_union(Expr_)			 ($typeclass (Expr_) == $union_type)
-#define $is_struct(Expr_)			 ($typeclass (Expr_) == $struct_type)
-#define $is_vector(Expr_)			 ($typeclass (Expr_) == $vector_type)
+#define $is_bool(Expr)				($typeclass (Expr) == $bool_type)
+#define $is_primitive_integer(Expr) ($typeclass (Expr) == $integer_type)
+#define $is_float(Expr)				($typeclass (Expr) == $float_type)
+#define $is_complex(Expr)			($typeclass (Expr) == $complex_type)
+#define $is_bitint(Expr)			($typeclass (Expr) == $bitint_type)
+#define $is_pointer(Expr)			($typeclass (Expr) == $pointer_type)
+#define $is_enum(Expr)				($typeclass (Expr) == $enum_type)
+#define $is_union(Expr)				($typeclass (Expr) == $union_type)
+#define $is_struct(Expr)			($typeclass (Expr) == $struct_type)
+#define $is_vector(Expr)			($typeclass (Expr) == $vector_type)
 
-#define $is_integer(Expr_)	($is_primitive_integer (Expr_) || $is_bitint (Expr_))
-#define $is_real(Expr_)		($is_float (Expr_) || $is_integer (Expr_))
-#define $is_integral(Expr_) ($is_integer (Expr_) || $is_bool (Expr_))
+#define $is_integer(Expr)  ($is_primitive_integer (Expr) || $is_bitint (Expr))
+#define $is_real(Expr)	   ($is_float (Expr) || $is_integer (Expr))
+#define $is_integral(Expr) ($is_integer (Expr) || $is_bool (Expr))
 
-#define $is_c_array(Expr_)	 (ARK_IS_C_ARRAY (Expr_))
-#define $is_constexpr(Expr_) (ARK_IS_CONSTEXPR (Expr_))
+#define $is_c_array(Expr)	(ARK_IS_C_ARRAY (Expr))
+#define $is_constexpr(Expr) (ARK_CONSTANT_P (Expr))
 
 /* Structural & Nominal Construction Templates */
-#define ARK_CLASS(Name_, ...)                                                                                          \
-	typedef struct ark_pp_concat (class_, Name_) * ark_pp_concat (Name_, _p);                                          \
-	typedef struct ark_pp_concat (class_, Name_) Name_;                                                                \
-	struct __VA_ARGS__ ark_pp_concat (class_, Name_)
 
-#define ARK_INTERNAL_CLASS(Name_, ...)                                                                                 \
-	typedef struct ark_pp_concat (___ark__internal_class_, Name_, __)                                                  \
-		* ark_pp_concat (ark_internal_symbol (Name_), p);                                                              \
-	typedef struct ark_pp_concat (___ark__internal_class_, Name_, __) ark_internal_symbol (Name_);                     \
-	struct __VA_ARGS__ ark_pp_concat (___ark__internal_class_, Name_, __)
+#define ark_internal_symbol(Sym)  ark_pp_concat (__ark_internal_, Sym, _)
+#define ark_internal_class(Class) ark_pp_concat (__ark_internal_class_, Class, _)
 
-#define ARK_INTERFACE(Name_, ...)                                                                                      \
-	typedef struct ark_pp_concat (interface_, Name_) Name_;                                                            \
-	struct __VA_ARGS__ ark_pp_concat (interface_, Name_)
+#define ARK_CLASS(Name, ...)                                                                                           \
+	typedef struct ark_pp_concat (class_, Name) * ark_pp_concat (Name, _p);                                            \
+	typedef struct ark_pp_concat (class_, Name) Name;                                                                  \
+	struct __VA_ARGS__ ark_pp_concat (class_, Name)
 
-#define ARK_ENUM(Name_, ...)                                                                                           \
+#define ARK_INTERNAL_CLASS(Name, ...)                                                                                  \
+	typedef struct ark_internal_class (Name) * ark_pp_concat (ark_internal_class (Name), p);                           \
+	typedef struct ark_internal_class (Name) ark_internal_class (Name);                                                \
+	struct __VA_ARGS__ ark_internal_class (Name)
+
+#define ARK_INTERFACE(Name, ...)                                                                                       \
+	typedef struct ark_pp_concat (interface_, Name) Name;                                                              \
+	struct __VA_ARGS__ ark_pp_concat (interface_, Name)
+
+#define ARK_ENUM(Name, ...)                                                                                            \
 	ARKLIB_PRAGMA_PUSH                                                                                                 \
 	ARKLIB_PRAGMA_IGNORE ("-Wpedantic")                                                                                \
-	typedef enum ark_pp_concat (enum_, Name_) Name_;                                                                   \
+	typedef enum ark_pp_concat (enum_, Name) Name;                                                                     \
 	ARKLIB_PRAGMA_POP                                                                                                  \
-	enum __VA_ARGS__ ark_pp_concat (enum_, Name_)
+	enum __VA_ARGS__ ark_pp_concat (enum_, Name)
 
-#define ARK_UNION(Name_, ...)                                                                                          \
-	typedef union ark_pp_concat (union_, Name_) Name_;                                                                 \
-	union ark_pp_concat (union_, Name_) __VA_ARGS__
+#define ARK_UNION(Name, ...)                                                                                           \
+	typedef union ark_pp_concat (union_, Name) Name;                                                                   \
+	union __VA_ARGS__ ark_pp_concat (union_, Name)
 
 ARK_END
 

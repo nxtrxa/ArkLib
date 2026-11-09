@@ -3,13 +3,13 @@
 ARK_BEGIN
 
 ARKEXPORT const ark_allocator_vtable ark_libc_allocator_vtable = {
-	._alloc	  = ARK_LIBC_ALLOCATOR_ALLOC,
-	._realloc = ARK_LIBC_ALLOCATOR_REALLOC,
-	._dealloc = ARK_LIBC_ALLOCATOR_DEALLOC,
+	._alloc	  = ark_libc_alloc,
+	._realloc = ark_libc_realloc,
+	._dealloc = ark_libc_dealloc,
 	._type	  = ARK_DYNAMIC_ALLOCATOR,
 };
 
-ARKEXPORT u0* ark_libc_alloc (__decl_unused__ u0* __restrict__ ctx_, sz size_, sz alignment_) {
+ARKXWEAK u0* ark_libc_alloc (u0*, sz size_, sz alignment_) {
 	$assert_internal (ark_math_is_pow2 (alignment_) && "alignment must be a power of 2");
 	if (!size_) return nullptr;
 	if (alignment_ <= ARK_MATH_MAX_ALIGN) {
@@ -19,20 +19,18 @@ ARKEXPORT u0* ark_libc_alloc (__decl_unused__ u0* __restrict__ ctx_, sz size_, s
 	}
 }
 
-ARKEXPORT u0*
-ark_libc_realloc (__decl_unused__ u0* __restrict__ ctx_, u0* ptr_, sz old_sz_, sz new_sz_, sz alignment_) {
+ARKXWEAK u0* ark_libc_realloc (u0*, u0* ptr_, sz old_sz_, sz new_sz_, sz alignment_) {
+	$assert_internal (ark_math_is_pow2 (alignment_) && "alignment must be a power of 2");
 	if (!ptr_) {
-		return ARK_MALLOC (new_sz_);
+		return ark_libc_alloc (nullptr, new_sz_, alignment_);
 	}
 	if (!new_sz_) {
 		ark_dealloc (ptr_);
 		return nullptr;
 	}
 
-	$assert_internal (ark_math_is_pow2 (alignment_) && "alignment must be a power of 2");
-
 	u0* nptr = nullptr;
-	if (alignment_ <= ARK_MATH_MAX_ALIGN) {
+	$likely (alignment_ <= ARK_MATH_MAX_ALIGN) {
 		nptr = ARK_REALLOC (ptr_, new_sz_);
 		ARK_DCHECK (!nptr, { ARK_WARN ("realloc failed"); })
 		return nptr;
@@ -45,9 +43,13 @@ ark_libc_realloc (__decl_unused__ u0* __restrict__ ctx_, u0* ptr_, sz old_sz_, s
 	}
 }
 
-ARKEXPORT u0 ark_libc_dealloc (__decl_unused__ u0* __restrict__ ctx_, u0* __restrict__ ptr_) {
-	if (!ptr_) return;
+ARKXWEAK u0 ark_libc_dealloc (u0*, u0* __noalias__ ptr_) {
+	ARK_DCHECK (!ptr_, {
+		ARK_WARN ("passed nullptr");
+		return;
+	})
 	ark_dealloc (ptr_);
+	ptr_ = nullptr;
 }
 
 ARK_END

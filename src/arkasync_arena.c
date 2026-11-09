@@ -8,13 +8,15 @@
 #import <unistd.h>
 
 #import "allocators/async/arkasync_arena.h"
-#import "collections/arkdarray.h"
+#import "collections/arkarray.h"
 #import "collections/arkiterator.h"
 #import "core/arkthread.h"
 #import "math/arkbits.h"
 #import "math/arkpair.h"
 
 ARK_BEGIN
+
+#define ARK_EXPECT_CONTEXT ARK_ASYNC_ARENA
 
 #define SCOPED_MUTEX_OP(Arena_)                                                                                        \
 	pthread_mutex_lock (&(Arena_)->_lock);                                                                             \
@@ -64,13 +66,13 @@ struct class_ark_async_arena {
 };
 
 struct region {
-	u0* _base;					   /* Start of usable memory (after possible guard). */
-	u0* _mapping;				   /* Points to begin of mapped memory. Differs from BASE if
-									  ARK_ASYNC_ARENA_GUARD_PAGES is set. */
-	sz _capacity;				   /* Usable _size of this region. */
-	ark_atomic_t (state_t) _state; /* (gen, used) packed. */
-	struct region* _next;		   /* Linked list. */
-	sz			   _mapped;		   /* Size of mapped region */
+	u0* _base;									   /* Start of usable memory (after possible guard). */
+	u0* _mapping;								   /* Points to begin of mapped memory. Differs from BASE if
+													  ARK_ASYNC_ARENA_GUARD_PAGES is set. */
+	sz _capacity;								   /* Usable _size of this region. */
+	ark_atomic_t (state_t) _state;				   /* (gen, used) packed. */
+	ark_class_next_member (struct region*, _next); /* Linked list. */
+	sz _mapped;									   /* Size of mapped region */
 };
 
 static constexpr sz REGION_HEADER_SIZE = ark_math_align_up (sizeof (struct region), ARK_MATH_MAX_ALIGN);
@@ -298,9 +300,9 @@ ARKINTERNAL u0* arena_alloc_slow (ark_async_arena* __noalias__ arena_, sz size_,
  */
 
 
-__decl_overloadable__ ark_expect (ARK_ASYNC_ARENA, ark_async_arena_p) ark_make_async_arena (sz cap_, flag_t flags_) {
+__decl_overloadable__ ark_expect_async_arena ark_make_async_arena (sz cap_, flag_t flags_) {
 	ark_async_arena* arena = ark_talloc (arena);
-	if (!arena) return ark_unexpected (ARK_ASYNC_ARENA, MALLOC, "failed to allocate arena object");
+	if (!arena) return ark_unexpected (ARKASYNC_ARENA, ARKASYNC_ARENA_OUT_OF_MEMORY, "failed to allocate arena object");
 
 	if (cap_ == 0) cap_ = LC_ARENA_DEFAULT_REGION_SIZE;
 
@@ -313,12 +315,12 @@ __decl_overloadable__ ark_expect (ARK_ASYNC_ARENA, ark_async_arena_p) ark_make_a
 	if (pthread_mutex_init (&arena->_lock, nullptr)) {
 		region_destroy (first);
 		ark_dealloc (arena);
-		return ark_unexpected (ARK_ASYNC_ARENA, MUTEX_INIT, "failed to initialize mutex");
+		return ark_unexpected (ARKASYNC_ARENA, ARKASYNC_ARENA_MUTEX_INIT, "failed to initialize mutex");
 	}
 
 	ARK_INFO ("ark_async_arena created with capacity of: %zu", (size_t)cap_);
 
-	return ark_expected (ARK_ASYNC_ARENA, arena);
+	return ark_expected (ARKASYNC_ARENA, arena);
 }
 
 u0 ark_destroy_async_arena (ark_async_arena* __restrict__ arena_) {
@@ -411,7 +413,7 @@ u0 ark_reset_async_arena (ark_async_arena* __noalias__ arena_) {
 
 	sz page_sz = page_size ();
 
-	$llforeach (r, arena_->_head, _next) {
+	$ll_for (r, arena_->_head) {
 		state_t old	 = atomic_load_explicit (&r->_state, memory_order_relaxed);
 		u24		gen	 = unpack_gen (old);
 		u40		used = unpack_used (old);
@@ -480,7 +482,7 @@ ARKEXPORT u0 ark_async_arena_temp_end (ark_temp_async_arena* __noalias__ temp_) 
 	}
 
 	/* Subsequent regions: zero everything, bump gen. */
-	$llforeach (r, region->_next, _next) {
+	$ll_for (r, region->_next) {
 		state_t old	 = atomic_load_explicit (&r->_state, memory_order_relaxed);
 		u24		gen	 = unpack_gen (old);
 		u40		used = unpack_used (old);

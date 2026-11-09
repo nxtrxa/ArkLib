@@ -37,9 +37,9 @@ ARKINTERNAL u0* ark_thread_trampoline (u0* raw_) {
 	return nullptr;
 }
 
-ARKEXPORT ark_expect (ark_thread*) ark_make_thread (ark_thread_fn_t __nonnull__ fn_, u0* arg_) {
+ARKEXPORT ark_expect_thread ark_make_thread (ark_thread_fn_t __nonnull__ fn_, u0* arg_) {
 	ark_thread* thr = ark_talloc (thr);
-	if (!thr) return ark_unexpected (OUT_OF_MEMORY);
+	if (!thr) return ark_unexpected (arkthread, OUT_OF_MEMORY);
 
 	atomic_init (&thr->_stop_req, false);
 	thr->_joined = false;
@@ -47,7 +47,7 @@ ARKEXPORT ark_expect (ark_thread*) ark_make_thread (ark_thread_fn_t __nonnull__ 
 	struct trampoline_arg* ta = ark_talloc (ta);
 	if (!ta) {
 		ark_dealloc (thr);
-		return ark_unexpected (OUT_OF_MEMORY);
+		return ark_unexpected (arkthread, OUT_OF_MEMORY);
 	}
 
 	ta->_fn	 = fn_;
@@ -56,10 +56,10 @@ ARKEXPORT ark_expect (ark_thread*) ark_make_thread (ark_thread_fn_t __nonnull__ 
 
 	if (pthread_create (&thr->_handler, nullptr, ark_thread_trampoline, ta) != 0) {
 		ark_dealloc (thr, ta);
-		return ark_unexpected (PTHREAD_CREATE);
+		return ark_unexpected (arkthread, PTHREAD_CREATE);
 	}
 
-	return ark_expected (thr);
+	return ark_expected (arkthread, thr);
 }
 
 ARKEXPORT u0 ark_destroy_thread_fn (ark_thread* thr_) {

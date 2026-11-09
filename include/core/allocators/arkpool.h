@@ -63,10 +63,10 @@ ARK_BEGIN
 		Type_##_pool_freelist  = op;                                                                                   \
 	}
 
-#define ARK_POOL_GET_NO_PREFIX(Type_, Cap_) __attr_alias__ ("ark_pool_get_" #Type_) Type_* pool_get_##Type_ (u0);
+#define ARK_POOL_GET_NO_PREFIX(Type_, Cap_) __decl_alias__ ("ark_pool_get_" #Type_) Type_* pool_get_##Type_ (u0);
 
 #define ARK_POOL_RETURN_NO_PREFIX(Type_, Cap_)                                                                         \
-	__attr_alias__ ("ark_pool_return_" #Type_) u0 pool_return_##Type_ (Type_*);
+	__decl_alias__ ("ark_pool_return_" #Type_) u0 pool_return_##Type_ (Type_*);
 
 ARK_END
 

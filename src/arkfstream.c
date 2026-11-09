@@ -21,7 +21,7 @@ ARK_BEGIN
 /* Return the system page size (cached). */
 __decl_static_inline__ sz page_size (u0) {
 	static sz cached = 0;
-	if (ARK_UNLIKELY (!cached)) {
+	$unlikely (!cached) {
 #if ARKLIB_HAS_INCLUDE(<unistd.h>)
 		cached = sysconf (_SC_PAGESIZE);
 #elif ARKLIB_HAS_INCLUDE(<windows.h>)
@@ -37,17 +37,17 @@ static int parse_flags (CString __noalias__ mode_) {
 	if (*mode_ == '\0') return -1;
 	int flags = 0;
 	switch (mode_[0]) {
-	case 'r':
-		flags |= O_RDONLY;
-		break;
-	case 'w':
-		flags |= O_WRONLY | O_CREAT | O_TRUNC;
-		break;
-	case 'a':
-		flags |= O_WRONLY | O_CREAT | O_APPEND;
-		break;
-	default:
-		return -1;
+		case 'r':
+			flags |= O_RDONLY;
+			break;
+		case 'w':
+			flags |= O_WRONLY | O_CREAT | O_TRUNC;
+			break;
+		case 'a':
+			flags |= O_WRONLY | O_CREAT | O_APPEND;
+			break;
+		default:
+			return -1;
 	}
 
 	for (i8 i = 1; mode_[i] != '\0' && i < 3; ++i) {
@@ -60,8 +60,7 @@ static int parse_flags (CString __noalias__ mode_) {
 	return flags;
 }
 
-ARKEXPORT ark_file*
-ark_fstream_open (CString __noalias__ fpath_, CString __noalias__ mode_) {
+ARKEXPORT ark_file* ark_fstream_open (CString __noalias__ fpath_, CString __noalias__ mode_) {
 	ark_file* f = ARK_MALLOC (sizeof (ark_file));
 	if (!f) return nullptr;
 
@@ -122,8 +121,7 @@ ARKEXPORT u0 ark_fstream_close (ark_file* __restrict__ f_) {
 	ark_dealloc (f_);
 }
 
-ARKEXPORT __decl_overloadable__ u0
-ark_fstream_write (ark_file* __noalias__ f_, ark_string_view buff_) {
+ARKEXPORT __decl_overloadable__ u0 ark_fstream_write (ark_file* __noalias__ f_, ark_string_view buff_) {
 	if (f_->_data != MAP_FAILED) {
 		ARK_MEMCPY (f_->_data, buff_._data, buff_._len);
 	}
@@ -132,8 +130,7 @@ ark_fstream_write (ark_file* __noalias__ f_, ark_string_view buff_) {
 	}
 }
 
-ARKEXPORT __decl_overloadable__ u0
-ark_fstream_write (ark_file* __noalias__ f_, CString buff_) {
+ARKEXPORT __decl_overloadable__ u0 ark_fstream_write (ark_file* __noalias__ f_, CString buff_) {
 	return ark_fstream_write (f_, ark_make_string_view (buff_));
 }
 

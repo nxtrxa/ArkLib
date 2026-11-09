@@ -59,15 +59,12 @@ ARKINTERNAL __decl_inline__ bool _compar (U0* p1, U0* p2) {
 }
 
 struct xchashmap* ark_make_xchasmap () {
-	struct xchashmap* map = ark_allocator_alloc (
-		ARK_LIBC_ALLOCATOR,
-		sizeof (struct xchashmap),
-		__alignof__ (struct xchashmap)
-	);
+	struct xchashmap* map
+		= ark_allocator_alloc (arkstd_allocator (), sizeof (struct xchashmap), __alignof__ (struct xchashmap));
 
 	*map = (struct xchashmap) {
 		._capacity	= XCHM_INIT_CAP,
-		._allocator = ARK_LIBC_ALLOCATOR,
+		._allocator = arkstd_allocator (),
 		._hash		= ark_xxh64_hash,
 		._compar	= _compar,
 	};

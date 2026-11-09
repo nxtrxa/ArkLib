@@ -215,14 +215,44 @@
 	#endif
 #endif
 
-#ifndef __decl_weak_alias__
-	#if ARKLIB_HAS_ATTRIBUTE(__weak__)
-		#define __decl_weak_alias__(Target_) __attribute__ (__weak__, __alias__ (#Target_))
+#ifndef __decl_overflow_behavior__
+	#if ARKLIB_HAS_ATTRIBUTE(__overflow_behavior__)
+		#define __decl_overflow_behavior__(B) __attribute__ ((__overflow_behavior__ (B)))
 	#else
-		#define __decl_weak_alias__(Target_)
+		#warn "attribute `overflow_behavior` not avaible"
+		#define __decl_overflow_behavior__(...)
 	#endif
 #endif
 
+#ifndef __decl_weak__
+	#if ARKLIB_HAS_ATTRIBUTE(__weak__)
+		#define __decl_weak__ __attribute__ ((__weak__))
+	#else
+		#define __decl_weak__(Target)
+	#endif
+#endif
+
+#ifndef __decl_alias__
+	#if ARKLIB_HAS_ATTRIBUTE(__alias__)
+		#define __decl_alias__(Target) __attribute__ ((__alias__ (Target)))
+	#else
+		#define __decl_alias__(Target)
+	#endif
+#endif
+
+#ifndef __decl_weak_alias__
+	#if ARKLIB_HAS_ATTRIBUTE(__alias__) && ARKLIB_HAS_ATTRIBUTE(__weak__)
+		#define __decl_weak_alias__(Target) __attribute__ ((__weak__, __alias__ (#Target)))
+	#else
+		#define __decl_weak_alias__(Target)
+	#endif
+#endif
+
+/*
+ * Symbol visibility modifiers
+ *
+ * `ArkLib` default is `hidden`
+ */
 #ifndef __decl_internal_symbol__
 	#define __decl_internal_symbol__ __decl_visibility__ ("internal")
 #endif
@@ -250,6 +280,15 @@
 
 #ifndef __decl_extern_inline__
 	#define __decl_extern_inline__ __decl_gnu_inline__ __decl_inline__ extern
+#endif
+
+/* Integer overflow behavior modifiers */
+#ifndef __decl_wrap__
+	#define __decl_wrap__ __decl_overflow_behavior__ (wrap)
+#endif
+
+#ifndef __decl_trap__
+	#define __decl_trap__ __decl_overflow_behavior__ (trap)
 #endif
 
 /* -----------------------------------------------------------------------------------
@@ -341,14 +380,6 @@
 		#define __attr_enable_if__(cond, msg) __attribute__ ((__enable_if__ (cond, msg)))
 	#else
 		#define __attr_enable_if__(cond, msg)
-	#endif
-#endif
-
-#ifndef __attr_alias__
-	#if ARKLIB_HAS_ATTRIBUTE(__alias__)
-		#define __attr_alias__(target) __attribute__ ((__alias__ (target)))
-	#else
-		#define __attr_alias__(target)
 	#endif
 #endif
 
@@ -493,6 +524,13 @@
 #define ARKAPI_ALWAYS_INLINE __decl_public_symbol__ __decl_gnu_inline__ __decl_always_inline__ extern
 
 #define ARKEXPORT __decl_public_symbol__
+
+#define ARKXWEAK ARKEXPORT __decl_weak__
+
+/*
+ * Sinalizes that a symbol is defined with ARKWEAK
+ */
+#define ARKOVERRIDABLE ARKAPI
 
 #define ARKINTERNAL __decl_internal_symbol__ static
 

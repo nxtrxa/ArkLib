@@ -6,7 +6,8 @@
 ARK_BEGIN
 
 #ifdef ARK_NAMESPACE
-
+	#define shift_args ark_shift_args
+	#define xstrlen	   ark_xstrlen
 #endif
 
 ARK_CLASS (ark_args) {

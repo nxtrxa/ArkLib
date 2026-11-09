@@ -1,6 +1,8 @@
 #ifndef ARK_INTERNALS_DIAG_REPORT_H_
 #define ARK_INTERNALS_DIAG_REPORT_H_
 
+#import <__stdarg_va_arg.h>
+#import <__stdarg_va_copy.h>
 #import <errno.h>
 #import <stdarg.h>
 #import <stdio.h>
@@ -23,7 +25,8 @@ ARK_BEGIN
 	#define $static_assert __extension__ static_assert
 #endif
 
-#define $assert(Assertion_) ((Assertion_) ? nullptr : ___ark__assert_fail__ (#Assertion_, $file, $function, $line))
+#define $assert(Assertion, ...)                                                                                        \
+	((Assertion) ? nullptr : __ark_assert_fail_ (#Assertion #__VA_ARGS__, $file, $function, $line))
 
 #if ARKLIB_DEBUG_BUILD
 	#define $assert_internal $assert
@@ -46,16 +49,14 @@ ARK_BEGIN
 #endif
 
 #if ARKLIB_ENABLED_WARNINGS
-	#define ARK_WARN(...) ___ark__warn__ ($file_path, $fnsig, $line, __VA_ARGS__)
+	#define ARK_WARN(...) __ark_warn_ ($file_path, $fnsig, $line, __VA_ARGS__)
 #else
 	#define ARK_WARN(...)
 #endif
 
-#define ARK_PANIC(...) ___ark__panic__ ($file_path, $fnsig, $line, __VA_ARGS__)
+#define ARK_PANIC(...) __ark_panic_ ($file_path, $fnsig, $line, __VA_ARGS__)
 
-#define ARK_LOG(...) ___ark__log__ ($file_path, $fnsig, $line, __VA_ARGS__)
-
-#define ark_internal_symbol(Sym_) ark_pp_concat (___ark__, Sym_, __)
+#define ARK_LOG(...) __ark_log_ ($file_path, $fnsig, $line, __VA_ARGS__)
 
 /* Allocation Tracing Definitions */
 #define ARK_HEAP_ALLOCATION	 1
@@ -63,12 +64,12 @@ ARK_BEGIN
 
 #if ARKLIB_REPORT_ALLOCATIONS
 	#define ark_report_allocation(AllocType_, Ptr_, Alloc_Sz, Align_, ...)                                             \
-		___ark__report_allocation__ (                                                                                  \
+		__ark_report_allocation_ (                                                                                     \
 			(AllocType_), (Ptr_), (Alloc_Sz), (Align_), $file, $function, $line __VA_OPT__ (, ) __VA_ARGS__            \
 		)
 
 	#define ark_report_reallocation(AllocType_, Old_Ptr_, New_Ptr_, Old_Sz_, New_Sz_, Align_, ...)                     \
-		___ark__report_reallocation__ (                                                                                \
+		__ark_report_reallocation_ (                                                                                   \
 			(AllocType_),                                                                                              \
 			(Old_Ptr_),                                                                                                \
 			(New_Ptr_),                                                                                                \
@@ -81,7 +82,7 @@ ARK_BEGIN
 		)
 
 	#define ark_report_deallocation(Ptr_, ...)                                                                         \
-		___ark__report_deallocation__ ((Ptr_), $file, $function, $line __VA_OPT__ (, ) __VA_ARGS__)
+		__ark_report_deallocation_ ((Ptr_), $file, $function, $line __VA_OPT__ (, ) __VA_ARGS__)
 #else
 	#define ark_report_allocation(...)
 	#define ark_report_reallocation(...)
@@ -89,7 +90,7 @@ ARK_BEGIN
 #endif
 
 /* Inline Reporting & Diagnostics Handlers */
-__decl_noreturn__ __decl_cold__ __decl_noinline__ static inline u0* __nonnull__ ___ark__panic__ (
+__decl_noreturn__ __decl_cold__ __decl_noinline__ static inline u0* __nonnull__ __ark_panic_ (
 	CString __noalias__ file_, CString __noalias__ func_, unsigned line_, CString __noalias__ fmt_, ...
 ) __attr_format__ (printf, 4, 5) {
 	fflush (stderr);
@@ -103,7 +104,7 @@ __decl_noreturn__ __decl_cold__ __decl_noinline__ static inline u0* __nonnull__ 
 	abort ();
 }
 
-__decl_cold__ __decl_noinline__ static inline u0* __nullable__ ___ark__warn__ (
+__decl_cold__ __decl_noinline__ static inline u0* __nullable__ __ark_warn_ (
 	CString __noalias__ file_, CString __noalias__ func_, unsigned line_, CString __noalias__ fmt_, ...
 ) __attr_format__ (printf, 4, 5) {
 	fflush (stderr);
@@ -130,11 +131,11 @@ __decl_cold__ __decl_noinline__ static inline u0* __nullable__ ___ark__info__ (
 	return nullptr;
 }
 
-__decl_cold__ __decl_noinline__ static inline u0* __nullable__ ___ark__log__ (
+__decl_cold__ __decl_noinline__ static inline u0* __nullable__ __ark_log_ (
 	CString __noalias__ file_, CString __noalias__ func_, unsigned line_, CString __noalias__ fmt_, ...
 ) __attr_format__ (printf, 4, 5) {
 	fflush (stdout);
-	printf ("\n[INFO] %s:%d in function %s:\n\t  ", file_, line_, func_);
+	printf ("\n[LOG] %s:%d in function %s:\n\t  ", file_, line_, func_);
 	va_list args;
 	va_start (args);
 	vfprintf (stderr, fmt_, args);
@@ -143,15 +144,15 @@ __decl_cold__ __decl_noinline__ static inline u0* __nullable__ ___ark__log__ (
 	return nullptr;
 }
 
-__decl_noreturn__ __decl_cold__ __decl_noinline__ static inline u0* __nonnull__ ___ark__assert_fail__ (
+__decl_noreturn__ __decl_cold__ __decl_noinline__ static inline u0* __nonnull__ __ark_assert_fail_ (
 	CString __noalias__ assertion_, CString __noalias__ file, CString __noalias__ func_, unsigned line_
 ) {
-	fprintf (stderr, "assertion: %s failed in: %s:%u in function %s\n", assertion_, file, line_, func_);
 	fflush (stderr);
+	fprintf (stderr, "assertion: %s failed in: %s:%u in function %s\n", assertion_, file, line_, func_);
 	abort ();
 }
 
-__decl_overloadable__ __decl_noinline__ static inline u0 ___ark__report_allocation__ (
+__decl_overloadable__ __decl_noinline__ static inline u0 __ark_report_allocation_ (
 	int					alloc_type_,
 	u0* __noalias__		ptr_,
 	sz					alloc_sz_,
@@ -178,7 +179,7 @@ __decl_overloadable__ __decl_noinline__ static inline u0 ___ark__report_allocati
 	putchar ('\n');
 }
 
-__decl_overloadable__ __decl_noinline__ static inline u0 ___ark__report_allocation__ (
+__decl_overloadable__ __decl_noinline__ static inline u0 __ark_report_allocation_ (
 	int					alloc_type_,
 	u0* __noalias__		ptr_,
 	sz					alloc_sz_,
@@ -187,10 +188,10 @@ __decl_overloadable__ __decl_noinline__ static inline u0 ___ark__report_allocati
 	CString __noalias__ function_,
 	u32					line_
 ) {
-	return ___ark__report_allocation__ (alloc_type_, ptr_, alloc_sz_, alignment_, file_, function_, line_, "");
+	return __ark_report_allocation_ (alloc_type_, ptr_, alloc_sz_, alignment_, file_, function_, line_, "");
 }
 
-__decl_overloadable__ __decl_noinline__ static inline u0 ___ark__report_reallocation__ (
+__decl_overloadable__ __decl_noinline__ static inline u0 __ark_report_reallocation_ (
 	int					alloc_type_,
 	u0* __noalias__		old_ptr_,
 	u0* __noalias__		new_ptr_,
@@ -227,7 +228,7 @@ __decl_overloadable__ __decl_noinline__ static inline u0 ___ark__report_realloca
 	putchar ('\n');
 }
 
-__decl_overloadable__ __decl_noinline__ static inline u0 ___ark__report_reallocation__ (
+__decl_overloadable__ __decl_noinline__ static inline u0 __ark_report_reallocation_ (
 	int					alloc_type_,
 	u0* __noalias__		old_ptr_,
 	u0* __noalias__		new_ptr_,
@@ -238,12 +239,12 @@ __decl_overloadable__ __decl_noinline__ static inline u0 ___ark__report_realloca
 	CString __noalias__ function_,
 	u32					line_
 ) {
-	return ___ark__report_reallocation__ (
+	return __ark_report_reallocation_ (
 		alloc_type_, old_ptr_, new_ptr_, old_sz_, new_sz_, alignment_, file_, function_, line_, ""
 	);
 }
 
-__decl_overloadable__ __decl_noinline__ static inline u0 ___ark__report_deallocation__ (
+__decl_overloadable__ __decl_noinline__ static inline u0 __ark_report_deallocation_ (
 	u0* __noalias__		ptr_,
 	CString __noalias__ file_,
 	CString __noalias__ function_,
@@ -259,10 +260,9 @@ __decl_overloadable__ __decl_noinline__ static inline u0 ___ark__report_dealloca
 	putchar ('\n');
 }
 
-__decl_overloadable__ __decl_noinline__ static inline u0 ___ark__report_deallocation__ (
-	u0* __noalias__ ptr_, CString __noalias__ file_, CString __noalias__ function_, u32 line_
-) {
-	return ___ark__report_deallocation__ (ptr_, file_, function_, line_, "");
+__decl_overloadable__ __decl_noinline__ static inline u0
+__ark_report_deallocation_ (u0* __noalias__ ptr_, CString __noalias__ file_, CString __noalias__ function_, u32 line_) {
+	return __ark_report_deallocation_ (ptr_, file_, function_, line_, "");
 }
 
 ARK_END

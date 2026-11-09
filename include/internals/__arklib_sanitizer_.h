@@ -2,7 +2,7 @@
 #define ARK_INTERNALS_SANITIZER_H_
 
 #import "__arklib_attributes_.h"
-#import "__arklib_builtins_.h"
+#import "__arklib_crt_.h"
 #import "__arklib_types_.h"
 
 ARK_BEGIN
@@ -35,38 +35,6 @@ ARK_BEGIN
 #if ARK_MSAN_ENABLE
 	#import <sanitizer/msan_interface.h>
 #endif
-
-/* Pointer Qualifiers/Bound Annotations */
-#undef __nonnull__
-#define __nonnull__ _Nonnull
-
-#undef __nullable__
-#define __nullable__ _Nullable
-
-#undef __noalias__
-#define __noalias__ __restrict__ __nonnull__
-
-#undef __obj_size__
-#define __obj_size__(T_) __attr_pass_objsz__ (T_) const
-
-#undef __dyn_obj_size__
-#define __dyn_obj_size__(T_) __attr_pass_dyn_objsz__ (T_) const
-
-/* Dynamic Object Size Retrieval */
-#define ark_get_objsz(Obj_, Type_)                                                                                     \
-	({                                                                                                                 \
-		auto ___obj_sz__ = ARK_OBJECT_SIZE (Obj_, Type_);                                                              \
-		if (___obj_sz__ == (size_t)-1) ARK_PANIC ("failed to get dynamic object size.");                               \
-		___obj_sz__;                                                                                                   \
-	})
-
-#define ark_get_dynamic_objsz(Obj_, Type_)                                                                             \
-	({                                                                                                                 \
-		sz ___obj_sz__ = ARK_DYNAMIC_OBJECT_SIZE (Obj_, Type_);                                                        \
-		(___obj_sz__ != ((size_t)-1))                                                                                  \
-			? ___obj_sz__                                                                                              \
-			: (sz)(ARK_WARN ("failed to get dynamic object size: %zu", (size_t)___obj_sz__));                          \
-	})
 
 
 /* Memory Poisoning Inline Helpers */

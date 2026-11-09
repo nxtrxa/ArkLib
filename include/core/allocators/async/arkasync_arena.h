@@ -12,7 +12,6 @@
 #ifndef ARKLIB_ASYNC_ARENA_H_
 #define ARKLIB_ASYNC_ARENA_H_
 
-#import "core/arkexpect.h"
 #import "interfaces/arkallocator_interface.h"
 
 ARK_BEGIN
@@ -76,27 +75,27 @@ ARK_CLASS (ark_temp_async_arena) {
 	sz				 _used;
 };
 
-#define ARK_EXPECT_CONTEXT ARK_ASYNC_ARENA
+typedef ark_expect (ARKASYNC_ARENA, ark_async_arena*) ark_expect_async_arena;
 
-ark_faultdefs (ARK_ASYNC_ARENA, MALLOC, MUTEX_INIT);
+ark_faultdefs (ARKASYNC_ARENA_OUT_OF_MEMORY, ARKASYNC_ARENA_MUTEX_INIT);
 
 ARKAPI const ark_allocator_vtable ark_async_arena_allocator_vtable;
 
-ARKAPI __decl_overloadable__ __decl_malloc__ __decl_nodiscard__
-	ark_expect (ark_async_arena_p) ark_make_async_arena (sz cap_, flag_t flags_) __attr_noexcept__;
+ARKAPI __decl_overloadable__ __decl_malloc__ __decl_nodiscard__ ark_expect_async_arena
+ark_make_async_arena (sz cap_, flag_t flags_) __attr_noexcept__;
 
-__decl_static_inline__ __decl_overloadable__ __decl_malloc__ __decl_nodiscard__
-ark_expect (ark_async_arena_p) ark_make_async_arena (u0) __attr_noexcept__ {
+__decl_static_inline__ __decl_overloadable__ __decl_malloc__ __decl_nodiscard__ ark_expect_async_arena
+ark_make_async_arena (u0) __attr_noexcept__ {
 	return ark_make_async_arena (0, ARK_ASYNC_ARENA_DEFAULT);
 }
 
-__decl_static_inline__ __decl_overloadable__ __decl_malloc__ __decl_nodiscard__
-ark_expect (ark_async_arena_p) ark_make_async_arena (sz cap_) __attr_noexcept__ {
+__decl_static_inline__ __decl_overloadable__ __decl_malloc__ __decl_nodiscard__ ark_expect_async_arena
+ark_make_async_arena (sz cap_) __attr_noexcept__ {
 	return ark_make_async_arena (cap_, ARK_ASYNC_ARENA_DEFAULT);
 }
 
-__decl_static_inline__ __decl_overloadable__ __decl_malloc__ __decl_nodiscard__
-ark_expect (ark_async_arena_p) ark_make_async_arena (flag_t flags_) __attr_noexcept__ {
+__decl_static_inline__ __decl_overloadable__ __decl_malloc__ __decl_nodiscard__ ark_expect_async_arena
+ark_make_async_arena (flag_t flags_) __attr_noexcept__ {
 	return ark_make_async_arena (0, flags_);
 }
 
@@ -115,8 +114,6 @@ ARKAPI u0 ark_async_arena_temp_end (ark_temp_async_arena* __noalias__ temp_) __a
 __decl_static_inline__ u0 ark_async_arena_cleanup (ark_async_arena** __noalias__ arena_) {
 	ark_destroy_async_arena (*arena_);
 }
-
-#undef ARK_EXPECT_CONTEXT
 
 ARK_END
 

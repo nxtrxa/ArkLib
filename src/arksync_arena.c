@@ -44,13 +44,13 @@ struct class_ark_sync_arena {
 };
 
 struct region {
-	u0* _base;				 /* Start of usable memory (after possible guard). */
-	u0* _mapping;			 /* Points to begin of mapped memory. Differs from BASE if
-								ARK_SYNC_ARENA_GUARD_PAGES is set. */
-	sz _capacity;			 /* Usable _size of this region. */
-	ark_atomic_t (sz) _used; /* Current bump offset. */
-	struct region* _next;	 /* Linked list. */
-	sz			   _mapped;	 /* Size of mapped region */
+	u0* _base;									   /* Start of usable memory (after possible guard). */
+	u0* _mapping;								   /* Points to begin of mapped memory. Differs from BASE if
+													  ARK_SYNC_ARENA_GUARD_PAGES is set. */
+	sz _capacity;								   /* Usable _size of this region. */
+	ark_atomic_t (sz) _used;					   /* Current bump offset. */
+	ark_class_next_member (struct region*, _next); /* Linked list. */
+	sz _mapped;									   /* Size of mapped region */
 };
 
 static constexpr sz REGION_HEADER_SIZE = ark_math_align_up (sizeof (struct region), ARK_MATH_MAX_ALIGN);
@@ -121,7 +121,8 @@ ARKINTERNAL sz huge_page_size () {
 	return l_cached_huge_page_sz;
 }
 
-/* Determine the _size for a new struct region using a geometric growth policy.
+/*
+ * Determine the size for a new struct region using a geometric growth policy.
  */
 ARKINTERNAL __decl_inline__ sz next_region_size (sz prev_size_, sz min_size_) __attr_noexcept__ {
 	sz _next = prev_size_ * 2;
@@ -129,21 +130,7 @@ ARKINTERNAL __decl_inline__ sz next_region_size (sz prev_size_, sz min_size_) __
 	if (_next > LC_ARENA_MAX_REGION_SIZE && min_size_ <= LC_ARENA_MAX_REGION_SIZE) _next = LC_ARENA_MAX_REGION_SIZE;
 	return _next;
 }
-/*
- * Create a new memory struct region, possibly with guard pages and/or huge
- * pages.
- *
- * - If ARENA_GUARD_PAGES is set, the mapping includes a PROT_NONE page before
- *   and after the usable area. The returned `region->_base` points after the
- *   leading guard.
- * - If ARENA_HUGE_PAGES is set, the _size is rounded up to a huge page boundary
- *   and MAP_HUGETLB is passed to mmap(2).
- *
- * @param SIZE          Usable _size (will be adjusted for alignment/guards).
- * @param FLAGS         ARK_SYNC_ARENA flags.
- * @return              Pointer to a new struct region structure (aborts on
- * failure).
- */
+
 ARKINTERNAL __decl_malloc__ __decl_returns_nonnull__ struct region* make_region (sz size_, flag_t flags_) {
 	sz	page_sz		 = page_size ();
 	sz	payload_sz	 = size_;
@@ -269,9 +256,10 @@ ARKINTERNAL u0* arena_alloc_slow (ark_sync_arena* __noalias__ arena_, sz size_, 
  */
 
 
-__decl_overloadable__ ark_expect (ark_sync_arena_p) ark_make_sync_arena (sz cap_, flag_t flags_) {
+__decl_overloadable__ ark_expect_sync_arena ark_make_sync_arena (sz cap_, flag_t flags_) {
 	ark_sync_arena* arena = ark_talloc (arena);
-	if (!arena) return ark_unexpected (MALLOC, "failed to allocated arena object");
+	if (!arena)
+		return ark_unexpected (ARKSYNC_ARENA, ARKSYNC_ARENA_OUT_OF_MEMORY, "failed to allocated `ark_sync_arena`");
 
 	/* Ensure minimum _size. */
 	if (cap_ == 0) cap_ = LC_ARENA_DEFAULT_REGION_SIZE;
@@ -285,12 +273,12 @@ __decl_overloadable__ ark_expect (ark_sync_arena_p) ark_make_sync_arena (sz cap_
 	if (pthread_mutex_init (&arena->_lock, nullptr) != 0) {
 		region_destroy (first);
 		ark_dealloc (arena);
-		return ark_unexpected (MUTEX_INIT, "failed to initialize mutex lock");
+		return ark_unexpected (ARKSYNC_ARENA, ARKSYNC_ARENA_MUTEX_INIT, "failed to initialize mutex lock");
 	}
 
 	ARK_INFO ("ark_sync_arena created with capacity of: %zu", (size_t)cap_);
 
-	return ark_expected (arena);
+	return ark_expected (ARKSYNC_ARENA, arena);
 }
 
 u0 ark_destroy_sync_arena (ark_sync_arena* __restrict__ arena_) {
@@ -360,7 +348,7 @@ u0 ark_reset_sync_arena (ark_sync_arena* __noalias__ arena_) {
 
 	sz page_sz = page_size ();
 	/* Walk all regions, reset `used` to 0 */
-	for (struct region* r = arena_->_head; r != nullptr; r = r->_next) {
+	$ll_for (r, arena_->_head) {
 		sz curr_used = atomic_load_explicit (&r->_used, memory_order_relaxed);
 		if ((arena_->_flags & ARK_SYNC_ARENA_ZERO_ON_RESET) && curr_used > 0) {
 			/* Release physical memory, but keep the mapping. */

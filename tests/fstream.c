@@ -2,7 +2,7 @@
 #include "arklib.h"
 
 int main (int argc, char** argv) {
-	UNUSED (argc, argv);
+	ark_unused (argc, argv);
 
 	ark_file* f = ark_fstream_open ("text.txt", "r+");
 

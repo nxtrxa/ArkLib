@@ -22,9 +22,9 @@ IFLAGS  := -Iinclude -Iinclude/core -Iinclude/internals -Iexternal
 WFLAGS  := -Wall -Wextra -Wpedantic -Wswitch-enum -Wno-import-preprocessor-directive-pedantic \
            -Wsizeof-pointer-memaccess -Wshift-overflow -Wincomplete-umbrella
 
-# feature flags
+# feature flag
 FFLAGS  := -fdefer-ts -fmodules -fbuiltin-module-map -D_GNU_SOURCE -fblocks -fPIC \
-           -Xclang -fexperimental-bounds-safety
+           -Xclang -fexperimental-bounds-safety -Xclang -fexperimental-overflow-behavior-types
 
 CFLAGS  := $(IFLAGS) $(WFLAGS) $(FFLAGS)
 

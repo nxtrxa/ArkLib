@@ -1,7 +1,7 @@
 /*-----------------------------------------------------------------------
  *  @Copyright (c) 2026 Murilo Gonzalez. All Rights Reserved.
  *
- *                          ARKLIB ALLOCATOR INTERFACE
+ *                          ARKLIB Allocator INTERFACE
  *
  *---------------------------------------------------------------------*/
 
@@ -37,39 +37,33 @@ ARK_BEGIN
 	#define dealloc_fn_t	  ark_dealloc_fn_t
 #endif
 
-#ifndef ARK_DEFAULT_ALLOCATOR
-	#define ARK_DEFAULT_ALLOCATOR ARK_LIBC_ALLOCATOR
-#endif
-
 #define ark_talloc(...) ark_pp_concat (ark_talloc_, ark_pp_nargs (__VA_ARGS__)) (__VA_ARGS__)
 
-#define ark_talloc_1(Ptr_) ARK_MALLOC (sizeof (*(Ptr_)))
+#define ark_talloc_1(Ptr) ARK_MALLOC (sizeof (*(Ptr)))
 
-#define ark_talloc_2(Ptr_, Count_)                                                                                     \
+#define ark_talloc_2(Ptr, Count)                                                                                       \
 	({                                                                                                                 \
 		sz	__bytes_;                                                                                                  \
-		sz	__tsize_ = sizeof (*(Ptr_));                                                                               \
+		sz	__tsize_ = sizeof (*(Ptr));                                                                                \
 		u0* __ptr_	 = nullptr;                                                                                        \
-		$unlikely (ckd_mul (&__bytes_, Count_, __tsize_)) {                                                            \
-			ARK_WARN ("arithmetic operation (sizeof(" #Ptr_ ") * " #Count_ " overflows size_t");                       \
-		}                                                                                                              \
-		else {                                                                                                         \
+		$unlikely (ckd_mul (&__bytes_, Count, __tsize_)) {                                                             \
+			ARK_WARN ("arithmetic operation (sizeof(" #Ptr ") * " #Count " overflows size_t");                         \
+		} else {                                                                                                       \
 			__ptr_ = ARK_MALLOC (__bytes_);                                                                            \
 		}                                                                                                              \
 		__ptr_;                                                                                                        \
 	})
 
-#define ark_talloc_3(Ptr_, Count_, Align_)                                                                             \
+#define ark_talloc_3(Ptr, Count, Align)                                                                                \
 	({                                                                                                                 \
-		$assert_internal (ark_math_is_pow2 (Align_) && "alignment must be a power of 2");                              \
+		$assert_internal (ark_math_is_pow2 (Align) && "alignment must be a power of 2");                               \
 		sz	__bytes_;                                                                                                  \
-		sz	__tsize_ = sizeof (*(Ptr_));                                                                               \
+		sz	__tsize_ = sizeof (*(Ptr));                                                                                \
 		u0* __ptr_	 = nullptr;                                                                                        \
-		$unlikely (ckd_mul (&__bytes_, Count_, __tsize_)) {                                                            \
-			ARK_WARN ("arithmetic operation (sizeof(" #Ptr_ ") * " #Count_ " overflows size_t");                       \
-		}                                                                                                              \
-		else {                                                                                                         \
-			__ptr_ = ARK_ALIGNED_ALLOC ((Align_), __bytes_);                                                           \
+		$unlikely (ckd_mul (&__bytes_, Count, __tsize_)) {                                                             \
+			ARK_WARN ("arithmetic operation (sizeof(" #Ptr ") * " #Count " overflows size_t");                         \
+		} else {                                                                                                       \
+			__ptr_ = ARK_ALIGNED_ALLOC ((Align), __bytes_);                                                            \
 		}                                                                                                              \
 		__ptr_;                                                                                                        \
 	})
@@ -78,119 +72,118 @@ ARK_BEGIN
 	#define ark_static_alloc alloca
 #endif
 
-#define __ark_dealloc_(Ptr_) ARK_FREE (Ptr_);
-#define ark_dealloc(...)	 ark_pp_foreach (__ark_dealloc_, __VA_ARGS__)
+#define __ark_dealloc_(Ptr) ARK_FREE (Ptr);
+#define ark_dealloc(...)	ark_pp_foreach (__ark_dealloc_, __VA_ARGS__)
 
 #define ark_allocator_alloc(...) ark_pp_concat (ark_allocator_alloc_, ark_pp_nargs (__VA_ARGS__)) (__VA_ARGS__)
 
-#define ark_allocator_alloc_2(Allocator_, Type_)                                                                       \
+#define ark_allocator_alloc_2(Allocator, Type)                                                                         \
 	({                                                                                                                 \
-		auto __allocator_ = (Allocator_);                                                                              \
-		auto __ptr_		  = __allocator_._vptr->_alloc (__allocator_._ctx, sizeof (Type_), alignof (Type_));           \
-		ARK_DCHECK (__ptr_) {                                                                                          \
-			ark_report_allocation (__allocator_._vptr->_type, __ptr_, sizeof (Type_), alignof (Type_));                \
-		}                                                                                                              \
+		auto __allocator_ = (Allocator);                                                                               \
+		auto __ptr_		  = __allocator_._vptr->_alloc (__allocator_._ctx, sizeof (Type), alignof (Type));             \
+		ARK_DCHECK (__ptr_, {                                                                                          \
+			ARK_ASSUME (__ptr_);                                                                                       \
+			ark_report_allocation (__allocator_._vptr->_type, __ptr_, sizeof (Type), alignof (Type));                  \
+		});                                                                                                            \
 		__ptr_;                                                                                                        \
 	})
 
-#define ark_allocator_alloc_3(Allocator_, Alloc_Sz_, Align_)                                                           \
+#define ark_allocator_alloc_3(Allocator, AllocSz, Align)                                                               \
 	({                                                                                                                 \
-		auto __allocator_  = (Allocator_);                                                                             \
-		auto ___alloc_sz__ = (Alloc_Sz_);                                                                              \
-		auto __align_	   = (Align_);                                                                                 \
-		auto __ptr_		   = __allocator_._vptr->_alloc (__allocator_._ctx, ___alloc_sz__, __align_);                  \
-		ARK_DCHECK (__ptr_) {                                                                                          \
-			ark_report_allocation (__allocator_._vptr->_type, __ptr_, ___alloc_sz__, __align_);                        \
-		}                                                                                                              \
+		auto __allocator_ = (Allocator);                                                                               \
+		auto __alloc_sz_  = (AllocSz);                                                                                 \
+		auto __align_	  = (Align);                                                                                   \
+		auto __ptr_		  = __allocator_._vptr->_alloc (__allocator_._ctx, __alloc_sz_, __align_);                     \
+		ARK_DCHECK (__ptr_, {                                                                                          \
+			ARK_ASSUME (__ptr_);                                                                                       \
+			ark_report_allocation (__allocator_._vptr->_type, __ptr_, __alloc_sz_, __align_);                          \
+		});                                                                                                            \
 		__ptr_;                                                                                                        \
 	})
 
-#define ark_allocator_calloc(Allocator_, Alloc_Sz_, Align_)                                                            \
+#define ark_allocator_calloc(Allocator, AllocSz, Align)                                                                \
 	({                                                                                                                 \
-		auto __allocator_  = (Allocator_);                                                                             \
-		auto ___alloc_sz__ = (Alloc_Sz_);                                                                              \
-		auto __align_	   = (Align_);                                                                                 \
-		auto __ptr_		   = __allocator_._vptr->_alloc (__allocator_._ctx, ___alloc_sz__, __align_);                  \
+		auto __allocator_ = (Allocator);                                                                               \
+		auto __alloc_sz_  = (AllocSz);                                                                                 \
+		auto __align_	  = (Align);                                                                                   \
+		auto __ptr_		  = __allocator_._vptr->_alloc (__allocator_._ctx, __alloc_sz_, __align_);                     \
 		if (__ptr_) {                                                                                                  \
-			ARK_MEMSET (__ptr_, 0, ___alloc_sz__);                                                                     \
-			ark_report_allocation (__allocator_._vptr->_type, __ptr_, ___alloc_sz__, __align_);                        \
+			ARK_ASSUME (__ptr_);                                                                                       \
+			ARK_MEMSET (__ptr_, 0, __alloc_sz_);                                                                       \
+			ark_report_allocation (__allocator_._vptr->_type, __ptr_, __alloc_sz_, __align_);                          \
 		}                                                                                                              \
 		__ptr_;                                                                                                        \
 	})
 
-#define ark_allocator_talloc(...) ark_pp_concat (ark_talloc_, ark_pp_nargs (__VA_ARGS__)) (__VA_ARGS__)
+#define ark_allocator_talloc(...) ark_pp_concat (ark_allocator_talloc_, ark_pp_nargs (__VA_ARGS__)) (__VA_ARGS__)
 
-#define ark_allocator_talloc_2(Allocator_, Ptr_) ark_allocator_alloc_2 ((Allocator), typeof (*(Ptr_)))
+#define ark_allocator_talloc_2(Allocator, Ptr) ark_allocator_alloc_2 ((Allocator), typeof (*(Ptr)))
 
-#define ark_allocator_talloc_3(Allocator_, Ptr_, Count_)                                                               \
+#define ark_allocator_talloc_3(Allocator, Ptr, Count)                                                                  \
 	({                                                                                                                 \
 		sz	__bytes_;                                                                                                  \
-		sz	__tsize_ = sizeof (*(Ptr_));                                                                               \
+		sz	__tsize_ = sizeof (*(Ptr));                                                                                \
 		u0* __ptr_	 = nullptr;                                                                                        \
-		$unlikely (ckd_mul (&__bytes_, Count_, __tsize_)) {                                                            \
-			ARK_WARN ("arithmetic operation (sizeof(" #Ptr_ ") * " #Count_ " overflows size_t");                       \
-		}                                                                                                              \
-		else {                                                                                                         \
-			__ptr_ = ark_allocator_alloc_3 ((Allocator_), __bytes_, alignof (*(Ptr_)));                                \
+		$unlikely (ckd_mul (&__bytes_, Count, __tsize_)) {                                                             \
+			ARK_WARN ("arithmetic operation (sizeof(" #Ptr ") * " #Count " overflows size_t");                         \
+		} else {                                                                                                       \
+			__ptr_ = ark_allocator_alloc_3 ((Allocator), __bytes_, alignof (*(Ptr)));                                  \
 		}                                                                                                              \
 		__ptr_;                                                                                                        \
 	})
 
 #define ark_allocator_realloc(...) ark_pp_concat (ark_allocator_realloc_, ark_pp_nargs (__VA_ARGS__)) (__VA_ARGS__)
 
-#define ark_allocator_realloc_4(Obj_, Old_Sz_, New_Sz_, Align_)                                                        \
+#define ark_allocator_realloc_4(Obj, OldSz, NewSz, Align)                                                              \
 	({                                                                                                                 \
-		auto				 __old_sz_ = (Old_Sz_);                                                                    \
-		auto				 __new_sz_ = (New_Sz_);                                                                    \
-		auto				 __align_  = (Align_);                                                                     \
-		__decl_unused__ auto __old_	   = (Obj_);                                                                       \
-		(Obj_) = ark_allocator_realloc_fn ((Obj_)->_allocator, (Obj_), __old_sz_, __new_sz_, __align_);                \
-		ARK_DCHECK (((Obj_)), {                                                                                        \
-			ark_report_reallocation ((Obj_)->_allocator._vptr->_type, __old_, (Obj_), __old_sz_, __new_sz_, __align_); \
+		sz					 __old_sz_ = (OldSz);                                                                      \
+		sz					 __new_sz_ = (NewSz);                                                                      \
+		sz					 __align_  = (Align);                                                                      \
+		__decl_unused__ auto __old_	   = (Obj);                                                                        \
+		(Obj) = ark_allocator_realloc_fn ((Obj)->_allocator, (Obj), __old_sz_, __new_sz_, __align_);                   \
+		ARK_DCHECK ((Obj), {                                                                                           \
+			ark_report_reallocation ((Obj)->_allocator._vptr->_type, __old_, (Obj), __old_sz_, __new_sz_, __align_);   \
 		})                                                                                                             \
-		(Obj_);                                                                                                        \
+		(Obj);                                                                                                         \
 	})
 
-#define ark_allocator_realloc_5(Allocator_, Ptr_, Old_Sz_, New_Sz_, Align_)                                            \
+#define ark_allocator_realloc_5(Allocator, Ptr, OldSz, NewSz, Align)                                                   \
 	({                                                                                                                 \
-		auto __allocator_ = (Allocator_);                                                                              \
-		auto __ptr_		  = (Ptr_);                                                                                    \
-		auto __old_sz_	  = (Old_Sz_);                                                                                 \
-		auto __new_sz_	  = (New_Sz_);                                                                                 \
-		auto __align_	  = (Align_);                                                                                  \
-		auto __old_		  = __ptr_;                                                                                    \
-		__ptr_			  = ark_allocator_realloc_fn (__allocator_, __ptr_, __old_sz_, __new_sz_, __align_);           \
-		ARK_DCHECK ((__ptr_ && __ptr_ != __old_), {                                                                    \
-			ark_report_reallocation (__allocator_._vptr->_type, __old_, __ptr_, __old_sz_, __new_sz_, __align_);       \
+		ark_allocator __allocator_ = (Allocator);                                                                      \
+		auto		  __old_	   = (Ptr);                                                                            \
+		sz			  __old_sz_	   = (OldSz);                                                                          \
+		sz			  __new_sz_	   = (NewSz);                                                                          \
+		sz			  __align_	   = (Align);                                                                          \
+		(Ptr)					   = ark_allocator_realloc_fn (__allocator_, (Ptr), __old_sz_, __new_sz_, __align_);   \
+		ARK_DCHECK (((Ptr)), {                                                                                         \
+			ark_report_reallocation (__allocator_._vptr->_type, __old_, (Ptr), __old_sz_, __new_sz_, __align_);        \
 		})                                                                                                             \
-		__ptr_;                                                                                                        \
+		(Ptr);                                                                                                         \
 	})
 
 #define ark_allocator_dealloc(...) ark_pp_concat (ark_allocator_dealloc_, ark_pp_nargs (__VA_ARGS__)) (__VA_ARGS__)
 
-#define ark_allocator_dealloc_1(Obj_)                                                                                  \
+#define ark_allocator_dealloc_1(Obj)                                                                                   \
 	do {                                                                                                               \
-		auto __obj_		  = (Obj_);                                                                                    \
-		auto __allocator_ = __obj_->_allocator;                                                                        \
+		ark_allocator __allocator_ = (Obj)->_allocator;                                                                \
 		if (__allocator_._vptr->_dealloc) {                                                                            \
-			ark_report_deallocation (__obj_);                                                                          \
-			__allocator_._vptr->_dealloc (__allocator_._ctx, __obj_);                                                  \
+			ark_report_deallocation ((Obj));                                                                           \
+			__allocator_._vptr->_dealloc (__allocator_._ctx, (Obj));                                                   \
 		}                                                                                                              \
 	} while (0)
 
-#define ark_allocator_dealloc_2(Allocator_, Ptr_)                                                                      \
+#define ark_allocator_dealloc_2(Allocator, Ptr)                                                                        \
 	do {                                                                                                               \
-		auto __allocator_ = (Allocator_);                                                                              \
-		auto __ptr_		  = (Ptr_);                                                                                    \
+		ark_allocator __allocator_ = (Allocator);                                                                      \
 		if (__allocator_._vptr->_dealloc) {                                                                            \
-			ark_report_deallocation (__ptr_);                                                                          \
-			__allocator_._vptr->_dealloc (__allocator_._ctx, __ptr_);                                                  \
+			ark_report_deallocation (Ptr);                                                                             \
+			__allocator_._vptr->_dealloc (__allocator_._ctx, (Ptr));                                                   \
 		}                                                                                                              \
 	} while (0)
 
-#define ark_allocator_vdealloc(Allocator_, ...)                                                                        \
+#define ark_allocator_vdealloc(Allocator, ...)                                                                         \
 	do {                                                                                                               \
-		auto __allocator_ = (Allocator_);                                                                              \
+		auto __allocator_ = (Allocator);                                                                               \
 		if (__allocator_._vptr->_dealloc) {                                                                            \
 			u0* const __ptrs_[] = {__VA_ARGS__};                                                                       \
 			$for (i, ark_pp_nargs (__VA_ARGS__)) {                                                                     \
@@ -238,7 +231,7 @@ u0* ark_allocator_realloc_fn (ark_allocator allocator_, u0* __nonnull__ ptr_, sz
 		return allocator_._vptr->_realloc (allocator_._ctx, ptr_, old_sz_, new_sz_, alignment_);
 	} else {
 		u0* ptr = allocator_._vptr->_alloc (allocator_._ctx, new_sz_, alignment_);
-		if (ptr) {
+		$likely (ptr) {
 			ARK_MEMMOVE (ptr, ptr_, ark_math_min (old_sz_, new_sz_));
 			if (allocator_._vptr->_dealloc) {
 				allocator_._vptr->_dealloc (allocator_._ctx, ptr_);
@@ -253,7 +246,7 @@ u0* ark_allocator_realloc_fn (ark_allocator allocator_, u0* __nonnull__ ptr_, sz
 bool ark_calc_alloc_size (sz* out_, sz hdr_sz_, sz count_, sz elem_sz_, sz alignment_) {
 	$assert_internal (ark_math_is_pow2 (alignment_));
 	sz bytes;
-	if (ckd_mul (&bytes, count_, elem_sz_) || ckd_add (&bytes, bytes, hdr_sz_)) return false;
+	$unlikely (ckd_mul (&bytes, count_, elem_sz_) || ckd_add (&bytes, bytes, hdr_sz_)) return false;
 	if (alignment_ > 1) {
 		if (ckd_add (&bytes, bytes, alignment_ - 1)) return false;
 		bytes = ark_math_align_down (bytes, alignment_);
@@ -261,6 +254,8 @@ bool ark_calc_alloc_size (sz* out_, sz hdr_sz_, sz count_, sz elem_sz_, sz align
 	*out_ = bytes;
 	return true;
 }
+
+ARKAPI __decl_nodiscard__ ark_allocator arkstd_allocator (u0) __attr_noexcept__;
 
 ARK_END
 

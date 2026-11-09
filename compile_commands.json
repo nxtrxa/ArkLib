@@ -1,9 +1,9 @@
 [
   {
-    "file": "src/arksync_arena.c",
+    "file": "tests/llist.c",
     "arguments": [
       "/usr/sbin/clang",
-      "-std=c2y",
+      "-std=gnu2y",
       "-Iinclude",
       "-Iinclude/core",
       "-Iinclude/internals",
@@ -24,22 +24,20 @@
       "-fPIC",
       "-Xclang",
       "-fexperimental-bounds-safety",
-      "-O3",
-      "-march=native",
-      "-flto=thin",
+      "-Xclang",
+      "-fexperimental-overflow-behavior-types",
+      "-g",
+      "-O0",
+      "-DDEBUG",
+      "-fno-omit-frame-pointer",
+      "-fsanitize=address",
       "-fmodule-map-file=/home/notrya/dev/C/arklib/include/module.modulemap",
-      "-fmodules-cache-path=/home/notrya/dev/C/arklib/bin/release/modcache",
-      "-fmodule-name=arklib",
-      "-c",
-      "src/arksync_arena.c",
+      "-fmodules-cache-path=/home/notrya/dev/C/arklib/bin/debug/asan/modcache",
+      "tests/llist.c",
       "-o",
-      "bin/release/arksync_arena.o",
-      "-MMD",
-      "-MP",
-      "-MF",
-      "bin/release/arksync_arena.d"
+      "tests/out/debug/asan/llist"
     ],
     "directory": "/home/notrya/dev/C/arklib",
-    "output": "bin/release/arksync_arena.o"
+    "output": "tests/out/debug/asan/llist"
   }
 ]

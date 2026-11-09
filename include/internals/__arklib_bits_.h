@@ -5,19 +5,6 @@
 
 ARK_BEGIN
 
-#ifdef ARK_NAMESPACE
-	#define MIN				ARK_MIN
-	#define MAX				ARK_MAX
-	#define COUNTOF			ARK_COUNTOF
-	#define IS_CARRAY		ARK_IS_C_ARRAY
-	#define IS_C_ARRAY		ARK_IS_C_ARRAY
-	#define IS_POW2			ARK_IS_POW2
-	#define ALIGN_UP_POW2	ARK_ALIGN_UP_POW2
-	#define ALIGN_DOWN_POW2 ARK_ALIGN_DOWN_POW2
-	#define ALIGN_UP		ARK_ALIGN_UP
-	#define MAX_ALIGN		ARK_MAX_ALIGN
-#endif
-
 /* Size Units */
 #if !defined(KiB) && !defined(MiB) && !defined(GiB)
 	#define KiB(N_) ((u64)(N_) << 10)
@@ -25,19 +12,25 @@ ARK_BEGIN
 	#define GiB(N_) ((u64)(N_) << 30)
 #endif
 
-/* Array Capacity and Bounds Inspection */
-#ifdef countof
-	#define ARK_COUNTOF(CArray_) countof (CArray_)
-#else
-	#define ARK_COUNTOF(CArray_)                                                                                       \
-		_Generic (                                                                                                     \
-			&(CArray_), typeof (*CArray_) (*)[]: (size_t)(sizeof (CArray_) / sizeof (*(CArray_))), default: nullptr    \
-		)
-#endif
-
 #define ARK_IS_C_ARRAY(Ptr_) _Generic (&(Ptr_), typeof (*(Ptr_)) (*)[]: true, default: false)
 
 #define ARK_CARRAY_SIZEOF(CArray_) (sz) (sizeof (CArray_) / sizeof (*(CArray_)))
+
+/* Dynamic Object Size Retrieval */
+#define ark_get_objsz(Obj_, Type_)                                                                                     \
+	({                                                                                                                 \
+		auto __obj_sz_ = ARK_OBJECT_SIZE (Obj_, Type_);                                                                \
+		if (__obj_sz_ == (size_t)-1) ARK_PANIC ("failed to get dynamic object size.");                                 \
+		__obj_sz_;                                                                                                     \
+	})
+
+#define ark_get_dynamic_objsz(Obj_, Type_)                                                                             \
+	({                                                                                                                 \
+		sz __obj_sz_ = ARK_DYNAMIC_OBJECT_SIZE (Obj_, Type_);                                                          \
+		(__obj_sz_ != ((size_t)-1)) ? __obj_sz_                                                                        \
+									: (sz)(ARK_WARN ("failed to get dynamic object size: %zu", (size_t)__obj_sz_));    \
+	})
+
 
 ARK_END
 

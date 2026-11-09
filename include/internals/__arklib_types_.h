@@ -3,12 +3,6 @@
  *
  *                          ARKLIB TYPES
  *
- * Integers types are typedefs for C23 bit precise integers.
- *
- * Note:
- *  Bit precise integers aren't implicit converted to C primitive integer types
- *  neither <stdint.h> types,
- *
  * Some of these aliases are made for datatypes that use concatanetion to create
  * symbols. e.g. ark_darray(const u32 *) would brake when expanded. Therefore
  * type aliases that don't have spaces or non alphanumeric characters are needed.
@@ -23,7 +17,6 @@
  * char_p and cstring are both typedefs for char*, distinction is made just
  * for code clarity,
  *
- * e.g.
  * Char_p == CString == const char*
  * UChar_p == UCstring == const unsigned char*
  */
@@ -31,9 +24,12 @@
 #ifndef ARK_INTERNALS_TYPES_H_
 #define ARK_INTERNALS_TYPES_H_
 
+#import <__stddef_wchar_t.h>
 #import <inttypes.h>
 #import <stdint.h>
-#import <wchar.h>
+#import <sys/types.h>
+
+#import "__arklib_attributes_.h"
 
 #if defined(_WIN32) || defined(__CYGWIN__)
 typedef wchar_t oschar_t;
@@ -82,64 +78,72 @@ ___ARK__BITINT_TYPE_DECLS__
 /*
  * C primitive integers types aren't included
  */
-#define ___ARK__C_PRIMITIVE_TYPES_ALIASES__                                                                            \
-	___ARK__TYPE_ALIAS__ (void, u0)                                                                                    \
-	___ARK__TYPE_ALIAS__ (const void, U0)                                                                              \
-	___ARK__TYPE_ALIAS__ (float, f32)                                                                                  \
-	___ARK__TYPE_ALIAS__ (const float, F32)                                                                            \
-	___ARK__TYPE_ALIAS__ (double, f64)                                                                                 \
-	___ARK__TYPE_ALIAS__ (const double, F64)                                                                           \
-	___ARK__TYPE_ALIAS__ (long double, f128)                                                                           \
-	___ARK__TYPE_ALIAS__ (const long double, F128)                                                                     \
-	___ARK__TYPE_ALIAS__ (const char, Char)                                                                            \
-	___ARK__TYPE_ALIAS__ (unsigned char, uchar)                                                                        \
-	___ARK__TYPE_ALIAS__ (const unsigned char, UChar)                                                                  \
-	___ARK__TYPE_ALIAS__ (char*, cstring)                                                                              \
-	___ARK__TYPE_ALIAS__ (unsigned char*, ucstring)                                                                    \
-	___ARK__TYPE_ALIAS__ (const char*, CString)                                                                        \
-	___ARK__TYPE_ALIAS__ (const unsigned char*, UCString)                                                              \
-	___ARK__TYPE_ALIAS__ (const wchar_t, WChar_t)                                                                      \
-	___ARK__TYPE_ALIAS__ (wchar_t*, wcstring)                                                                          \
-	___ARK__TYPE_ALIAS__ (const wchar_t*, WCString)                                                                    \
-	___ARK__TYPE_ALIAS__ (oschar_t*, oscstring)                                                                        \
-	___ARK__TYPE_ALIAS__ (const oschar_t*, OSCString)
 
-#define ___ARK__TYPE_ALIAS__(C_Primitive_Type_, Alias_)                                                                \
+#define __ARK_C_PRIMITIVE_TYPES_ALIASES_                                                                               \
+	__ARK_TYPE_ALIAS_ (void, u0)                                                                                       \
+	__ARK_TYPE_ALIAS_ (const void, U0)                                                                                 \
+	__ARK_TYPE_ALIAS_ (float, f32)                                                                                     \
+	__ARK_TYPE_ALIAS_ (const float, F32)                                                                               \
+	__ARK_TYPE_ALIAS_ (double, f64)                                                                                    \
+	__ARK_TYPE_ALIAS_ (const double, F64)                                                                              \
+	__ARK_TYPE_ALIAS_ (long double, f128)                                                                              \
+	__ARK_TYPE_ALIAS_ (const long double, F128)                                                                        \
+	__ARK_TYPE_ALIAS_ (const char, Char)                                                                               \
+	__ARK_TYPE_ALIAS_ (signed char, schar)                                                                             \
+	__ARK_TYPE_ALIAS_ (const signed char, SChar)                                                                       \
+	__ARK_TYPE_ALIAS_ (unsigned char, uchar)                                                                           \
+	__ARK_TYPE_ALIAS_ (const unsigned char, UChar)                                                                     \
+	__ARK_TYPE_ALIAS_ (char*, cstring)                                                                                 \
+	__ARK_TYPE_ALIAS_ (unsigned char*, ucstring)                                                                       \
+	__ARK_TYPE_ALIAS_ (const char*, CString)                                                                           \
+	__ARK_TYPE_ALIAS_ (const unsigned char*, UCString)                                                                 \
+	__ARK_TYPE_ALIAS_ (const wchar_t, WChar_t)                                                                         \
+	__ARK_TYPE_ALIAS_ (wchar_t*, wcstring)                                                                             \
+	__ARK_TYPE_ALIAS_ (const wchar_t*, WCString)                                                                       \
+	__ARK_TYPE_ALIAS_ (oschar_t*, oscstring)                                                                           \
+	__ARK_TYPE_ALIAS_ (const oschar_t*, OSCString)
+
+#define __ARK_TYPE_ALIAS_(C_Primitive_Type_, Alias_)                                                                   \
 	typedef C_Primitive_Type_		 Alias_;                                                                           \
 	typedef C_Primitive_Type_*		 Alias_##_p;                                                                       \
 	typedef C_Primitive_Type_* const Alias_##_P;
 
-___ARK__C_PRIMITIVE_TYPES_ALIASES__
+__ARK_C_PRIMITIVE_TYPES_ALIASES_
+
+#undef __ARK_C_PRIMITIVE_TYPES_ALIASES_
 
 /*
  * `<stdint.h>` type aliases
  */
-#define ___ARK__STDINT_TYPE_ALIASES__                                                                                  \
-	___ARK__STDINT_TYPE_ALIAS__ (8)                                                                                    \
-	___ARK__STDINT_TYPE_ALIAS__ (16)                                                                                   \
-	___ARK__STDINT_TYPE_ALIAS__ (32)                                                                                   \
-	___ARK__STDINT_TYPE_ALIAS__ (64)
+#define __ARK_STDINT_TYPE_ALIASES_                                                                                     \
+	__ARK_STDINT_TYPE_ALIAS_ (8)                                                                                       \
+	__ARK_STDINT_TYPE_ALIAS_ (16)                                                                                      \
+	__ARK_STDINT_TYPE_ALIAS_ (32)                                                                                      \
+	__ARK_STDINT_TYPE_ALIAS_ (64)
 
-#define ___ARK__STDINT_TYPE_ALIAS__(Length_)                                                                           \
+#define __ARK_STDINT_TYPE_ALIAS_(Length_)                                                                              \
 	typedef int##Length_##_t			   i##Length_;                                                                 \
 	typedef int##Length_##_t*			   i##Length_##_p;                                                             \
+	typedef int##Length_##_t* const		   i##Length_##_P;                                                             \
 	typedef const int##Length_##_t		   I##Length_;                                                                 \
 	typedef const int##Length_##_t*		   I##Length_##_p;                                                             \
 	typedef const int##Length_##_t* const  I##Length_##_P;                                                             \
 	typedef uint##Length_##_t			   u##Length_;                                                                 \
 	typedef uint##Length_##_t*			   u##Length_##_p;                                                             \
+	typedef uint##Length_##_t* const	   u##Length_##_P;                                                             \
 	typedef const uint##Length_##_t		   U##Length_;                                                                 \
 	typedef const uint##Length_##_t*	   U##Length_##_p;                                                             \
 	typedef const uint##Length_##_t* const U##Length_##_P;
 
-___ARK__STDINT_TYPE_ALIASES__
+__ARK_STDINT_TYPE_ALIASES_
 
-#undef ___ARK__STDINT_TYPE_ALIAS__
+#undef __ARK_STDINT_TYPE_ALIAS_
 
-typedef u64 sz;
-typedef U64 SZ;
-typedef i64 ssz;
-typedef I64 SSZ;
+typedef size_t		  sz;
+typedef const size_t  SZ;
+typedef ssize_t		  ssz;
+typedef const ssize_t SSZ;
+typedef u64			  fault;
 
 typedef u32 flag_t;
 

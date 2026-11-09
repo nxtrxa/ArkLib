@@ -43,22 +43,18 @@ struct tree {
 	struct path children[] __attr_counted_by__ (dir_count);
 };
 
-ARKINTERNAL int unlink_callback (
-	CString path_, struct stat* sb_, int type_flag_, struct FTW* ftw_buff_
-) {
+ARKINTERNAL int unlink_callback (CString path_, struct stat* sb_, int type_flag_, struct FTW* ftw_buff_) {
 	return remove (path_);
 }
 
-ARKEXPORT __decl_overloadable__ int
-ark_fsys_mkdir (CString __noalias__ path, mode_t mode) {
+ARKEXPORT __decl_overloadable__ int ark_fsys_mkdir (CString __noalias__ path, mode_t mode) {
 	if (!path || *path == '\0') {
 		errno = EINVAL;
 		return -1;
 	}
 
 	ark_monotonic_buffer (mbuff);
-	ark_string tmp
-		= ark_make_string (ARK_MONOTONIC_BUFFER_ALLOCATOR (mbuff), path);
+	ark_string tmp = ark_make_string (ark_monotonic_buffer_allocator (mbuff), path).unwrap;
 	if (ark_string_back (tmp) == '/') {
 		while (tmp._len > 1 && ark_string_back (tmp) == '/')
 			tmp._data[--tmp._len] = '\0';
@@ -93,26 +89,18 @@ ark_fsys_mkdir (CString __noalias__ path, mode_t mode) {
 	return 0;
 }
 
-ARKEXPORT __decl_overloadable__ int ark_fsys_mkfile (
-	CString __noalias__ path_, CString __noalias__ modes_, mode_t dir_mode_
-) {
+ARKEXPORT __decl_overloadable__ int
+ark_fsys_mkfile (CString __noalias__ path_, CString __noalias__ modes_, mode_t dir_mode_) {
 	sz path_len = ARK_STRLEN (path_);
 	if (path_[path_len - 1] == '/') {
 		ARK_PANIC ("passing directory path (%s) to mkfile", path_);
 	}
 	if (ARK_STRRCHR (path_, '/')) {
 		ark_monotonic_buffer (mbuff);
-		ark_string path = ark_make_string (
-			ARK_MONOTONIC_BUFFER_ALLOCATOR (mbuff), path_, path_len
-		);
-		ark_pair (ark_string)
-			split = ark_strsplit_at (path, ark_strflo (path, "/"));
-		if (ark_fsys_mkdir (
-				split.first._data,
-				(dir_mode_) ? dir_mode_ : ARK_FSYS_DIR_DEFAULT_MODE
-			)
-			!= 0) {
-			ARK_WARN ("failed to create directory: %s", &split.first);
+		ark_string path				= ark_make_string (ark_monotonic_buffer_allocator (mbuff), path_, path_len).unwrap;
+		ark_pair (ark_string) split = ark_strsplit_at (path, ark_strflo (path, "/"));
+		if (ark_fsys_mkdir (split.first._data, (dir_mode_) ? dir_mode_ : ARK_FSYS_DIR_DEFAULT_MODE) != 0) {
+			ARK_WARN ("failed to create directory: %s", split.first._data);
 			return -1;
 		}
 	}
@@ -133,17 +121,14 @@ ARKEXPORT int ark_fsys_rmrf (CString path_) {
 		return 0;
 }
 
-ARKEXPORT int
-ark_fsys_mktree_fn (CString __noalias__ parent_, CString child1_, ...) {
+ARKEXPORT int ark_fsys_mktree_fn (CString __noalias__ parent_, CString child1_, ...) {
 	if (ark_fsys_mkdir (parent_, ARK_FSYS_DIR_DEFAULT_MODE) != 0) {
 		return -1;
 	}
 
 	ark_monotonic_buffer (mbuff);
 
-	ark_darray (CString) children
-		= ark_make_darray (CString, ARK_MONOTONIC_BUFFER_ALLOCATOR (mbuff), 2)
-			  .unwrap;
+	ark_darray (CString) children = ark_make_darray (CString, ark_monotonic_buffer_allocator (mbuff), 2).unwrap;
 	ark_darray_push_back (children, child1_);
 
 	va_list args;
@@ -155,16 +140,13 @@ ark_fsys_mktree_fn (CString __noalias__ parent_, CString child1_, ...) {
 	}
 	va_end (args);
 
-	ark_string _parent
-		= ark_make_string (ARK_MONOTONIC_BUFFER_ALLOCATOR (mbuff), parent_);
-	if (ark_string_back (_parent) != '/') ark_strrappend (&_parent, '/');
+	ark_string _parent = ark_make_string (ark_monotonic_buffer_allocator (mbuff), parent_).unwrap;
+	if (ark_string_back (_parent) != '/') ark_strrappend_back (&_parent, '/');
 	ark_string nth_child;
 	int		   ok;
 
 	$foreach (child $in_darray (children)) {
-		nth_child = ark_strconcat (
-			ARK_MONOTONIC_BUFFER_ALLOCATOR (mbuff), _parent, *child
-		);
+		nth_child = ark_strconcat_fn (ark_monotonic_buffer_allocator (mbuff), _parent, *child);
 		if (ark_string_back (nth_child) == '/') {
 			ok = ark_fsys_mkdir (nth_child._data);
 		} else {
@@ -175,8 +157,7 @@ ark_fsys_mktree_fn (CString __noalias__ parent_, CString child1_, ...) {
 	return 0;
 }
 
-ARKEXPORT FILE*
-ark_fsys_tree_join (CString parent_, CString __noalias__ child_) { }
+ARKEXPORT FILE* ark_fsys_tree_join (CString parent_, CString __noalias__ child_) { }
 
 
 ARK_END

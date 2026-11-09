@@ -26,8 +26,7 @@ typedef struct directory ark_fsys_directory;
 
 typedef struct tree ark_fsys_tree;
 
-#define ark_fsys_mktree(Parent_, Child1_, ...)                                                                         \
-	ark_internal_symbol (fsys_mktree_fn) (Parent_, Child1_, ##__VA_ARGS__, nullptr)
+#define ark_fsys_mktree(Parent_, Child1_, ...) fsys_mktree_fn (Parent_, Child1_, ##__VA_ARGS__, nullptr)
 
 
 ARKAPI __decl_overloadable__ int ark_fsys_mkdir (CString __noalias__ path_, mode_t mode_);

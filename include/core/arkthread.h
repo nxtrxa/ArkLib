@@ -12,7 +12,6 @@
 
 #import <pthread.h>
 
-#import "core/arkexpect.h"
 #import "internals/arkdefs.h"
 
 ARK_BEGIN
@@ -21,7 +20,7 @@ ARK_BEGIN
 
 #ifdef ARK_NAMESPACE
 	#define class_thread		  ark_class_thread
-	#define class_thread_unsafe	  ark_class_thread_unsafe
+	#define class_thread_unsafe	  ark_class_thread_unwrap
 	#define thread_worker		  ark_thread_function
 	#define thread_main_loop	  ark_thread_main_loop
 	#define thread				  ark_thread
@@ -34,11 +33,11 @@ ARK_BEGIN
 	#define thread_join			  ark_thread_join
 #endif
 
-#define ark_class_thread(FaultHandler_, Thread_, ...)                                                                  \
+#define ark_class_thread(Thread_, FaultHandler_, ...)                                                                  \
 	__attr_cleanup__ (ark_cleanup_thread)                                                                              \
 		ark_thread* Thread_ = ark_catch (ark_make_thread (__VA_ARGS__), __ark_fault_, FaultHandler_ (__ark_fault_))
 
-#define ark_class_thread_unsafe(Thread_, ...)                                                                          \
+#define ark_class_thread_unwrap(Thread_, ...)                                                                          \
 	__attr_cleanup__ (ark_cleanup_thread) ark_thread* Thread_ = ark_make_thread (__VA_ARGS__).unwrap
 
 #define ark_destroy_thread(...) ark_pp_foreach (__ark_destroy_thread_, __VA_ARGS__)
@@ -67,6 +66,8 @@ ARK_CLASS (ark_stop_token) {
 	u0* _stop_state;
 };
 
+typedef ark_expect (arkthread, ark_thread*) ark_expect_thread;
+
 ark_faultdefs (OUT_OF_MEMORY, PTHREAD_CREATE);
 
 /*
@@ -83,7 +84,7 @@ typedef $fn (u0*, ark_thread_fn_t) (ark_stop_token tk_, u0* arg_);
  * @return expected: opaque pointer to a ARK_THREAD object
  *         unexpected: integer error code
  */
-ARKAPI ark_expect (ark_thread*) ark_make_thread (ark_thread_fn_t __nonnull__ fn_, u0* arg_) __attr_noexcept__;
+ARKAPI ark_expect_thread ark_make_thread (ark_thread_fn_t __nonnull__ fn_, u0* arg_) __attr_noexcept__;
 
 /*
  * Request the thread to stop (non-blocking).

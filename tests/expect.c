@@ -1,21 +1,38 @@
 #define ARK_NAMESPACE
 // #import "arklib.h"
+// #import "stdbit.h"
+// #import "stdckdint.h"
+// #import "interfaces/arkexpect_interface.h"
 
-#import "arkexpect.h"
-#import "stdckdint.h"
+#import "arkdefs.h"
 
 ARK_BEGIN
 
-#define ARK_EXPECT_CONTEXT MAIN
+ark_faultdefs (PROC_NULLPTR);
 
-faultdefs (ZERO, OVERFLOW);
-
-expect (sz) mul_if_pos (sz x, sz y) {
-	if (!y) return unexpected (ZERO);
-
-	sz r;
-	if (ckd_mul (&r, x, y)) return unexpected (OVERFLOW);
-	return expected (r);
+ark_expect (proc, f64) proc (f64 matrix_[static 4][4]) {
+	if (!matrix_) return ark_unexpected (proc, PROC_NULLPTR, "MATRIX is null");
+	return ark_expected (proc, matrix_[0][0]);
 }
 
-int main () { }
+fault print (u0) {
+	f64 m[4][4] = {};
+
+	f64 r = ark_propagate_unexpected (proc (m));
+	printf ("%f\n", r);
+	return ARK_SUCCESS;
+}
+
+ark_expect (proc_2, f64) proc_2 () {
+	ark_propagate_fault (proc_2, print ());
+	f64 m[4][4] = {};
+	f64 r		= ark_propagate_unexpected (proc_2, proc (m));
+	return ark_expected (proc_2, r);
+}
+
+int main () {
+	fault f = print ();
+	$catch_fault (f, e) {
+		printf ("%s\n", e->_to_str);
+	}
+}

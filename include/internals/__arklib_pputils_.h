@@ -9,18 +9,18 @@
 #ifndef ARKLIB_INTERNALS_MACRO_MANIP_H_
 #define ARKLIB_INTERNALS_MACRO_MANIP_H_
 
-#include "__arklib_pp_arg_foreach_.h"
-#include "__arklib_pp_concat_.h"
-#include "__arklib_pp_foreach.h"
-#include "__arklib_pp_if_else_.h"
-#include "__arklib_pp_nargs_.h"
-#include "__arklib_pp_stringfy_.h"
-#include "__arklib_pp_unique_id_.h"
-#include "__arklib_pp_vaarg_n_.h"
+#import "__arklib_pp_arg_foreach_.h"
+#import "__arklib_pp_concat_.h"
+#import "__arklib_pp_foreach.h"
+#import "__arklib_pp_if_else_.h"
+#import "__arklib_pp_nargs_.h"
+#import "__arklib_pp_stringfy_.h"
+#import "__arklib_pp_unique_id_.h"
+#import "__arklib_pp_va_arg_n_.h"
 
-#define ark_pp_stringfy(X_) __STRINGFY_ (X_)
+#define ark_pp_stringfy(...) __ARKLIB_STRINGFY_ (__VA_ARGS__)
 
-#define ark_pp_concat(...) __CONCAT_ (__CONCAT_, ark_pp_nargs (__VA_ARGS__)) (__VA_ARGS__)
+#define ark_pp_concat(...) __ARKLIB_CONCAT_ (__ARKLIB_CONCAT_, ark_pp_nargs (__VA_ARGS__)) (__VA_ARGS__)
 
 #define ark_pp_unwrap(...) __VA_ARGS__
 
@@ -28,12 +28,13 @@
 
 #define ark_pp_if_else(Cond_, Then_, Else_) ark_pp_concat (__IF_ELSE_, Cond_) (Then_, Else_)
 
-#define ark_pp_foreach(Macro_, ...)                                                                                    \
-	ark_pp_concat (__ARKLIB_PP_FOREACH_, ark_pp_nargs (__VA_ARGS__)) (Macro_, __VA_ARGS__)
+#define ark_pp_foreach(Macro, ...) ark_pp_concat (__ARKLIB_PP_FOREACH_, ark_pp_nargs (__VA_ARGS__)) (Macro, __VA_ARGS__)
 
-#define ark_pp_unique_id(Base_) __UNIQUE_ID_ (Base_, __COUNTER__)
+#define ark_pp_unique_id(Base_) __ARKLIB_UNIQUE_ID_ (Base_, __COUNTER__)
 
-#define ark_pp_arg_foreach(Macro_, Arg_, ...)                                                                          \
-	ark_pp_concat (__ARKLIB_PP_ARG_FOREACH_, ark_pp_nargs (__VA_ARGS__)) (Macro_, Arg_, __VA_ARGS__)
+#define ark_pp_arg_foreach(Macro, Arg, ...)                                                                            \
+	ark_pp_concat (__ARKLIB_PP_ARG_FOREACH_, ark_pp_nargs (__VA_ARGS__)) (Macro, Arg, __VA_ARGS__)
+
+#define ark_pp_va_argn(Nth) ark_pp_concat (ark_pp_va_arg_, Nth)
 
 #endif /* ARKLIB_INTERNALS_MACRO_MANIP_H_ */

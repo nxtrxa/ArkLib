@@ -95,8 +95,8 @@
 
 #if ARKLIB_IS_CXX
 	#import <atomic>
-	#define ark_atomic_t(Typename_) std::atomic<Typename_>
-	#define ark_atomic_inc(_val)	(_val).fetch_add (1, std::memory_order_relaxed)
+	#define ark_atomic_t(TYPE)	 std::atomic<TYPE>
+	#define ark_atomic_inc(_val) (_val).fetch_add (1, std::memory_order_relaxed)
 	#define ARKLIB_BEGIN_EXTERN                                                                                        \
 		extern "C" {                                                                                                   \
 		#define ARKLIB_END_EXTERN                                                                                      \
@@ -109,15 +109,15 @@
 	#define ARKLIB_END_EXTERN
 #endif
 
-#define ARKLIB_PRAGMA(Pragma_) _Pragma (#Pragma_)
+#define ARKLIB_PRAGMA(PRAGMA) _Pragma (#PRAGMA)
 
 #if ARKLIB_IS_CLANG
-	#define ARKLIB_PRAGMA_PUSH		 ARKLIB_PRAGMA (clang diagnostic push)
-	#define ARKLIB_PRAGMA_IGNORE(w_) ARKLIB_PRAGMA (clang diagnostic ignored w_)
-	#define ARKLIB_PRAGMA_POP		 ARKLIB_PRAGMA (clang diagnostic pop)
+	#define ARKLIB_PRAGMA_PUSH		ARKLIB_PRAGMA (clang diagnostic push)
+	#define ARKLIB_PRAGMA_IGNORE(W) ARKLIB_PRAGMA (clang diagnostic ignored W)
+	#define ARKLIB_PRAGMA_POP		ARKLIB_PRAGMA (clang diagnostic pop)
 #else
 	#define ARKLIB_PRAGMA_PUSH
-	#define ARKLIB_PRAGMA_IGNORE(w_)
+	#define ARKLIB_PRAGMA_IGNORE(W)
 	#define ARKLIB_PRAGMA_POP
 #endif
 
@@ -126,12 +126,15 @@
 	ARKLIB_PRAGMA_IGNORE ("-Wgnu-statement-expression-from-macro-expansion")                                           \
 	ARKLIB_PRAGMA_IGNORE ("-Wimport-preprocessor-directive-pedantic")                                                  \
 	ARKLIB_PRAGMA_IGNORE ("-Wgnu-zero-variadic-macro-arguments")                                                       \
+	ARKLIB_PRAGMA_IGNORE ("-Wgnu-flexible-array-union-member")                                                         \
 	ARKLIB_PRAGMA_IGNORE ("-Wgnu-flexible-array-initializer")                                                          \
 	ARKLIB_PRAGMA_IGNORE ("-Wdollar-in-identifier-extension")                                                          \
+	ARKLIB_PRAGMA_IGNORE ("-Wflexible-array-extensions")                                                               \
 	ARKLIB_PRAGMA_IGNORE ("-Wgnu-statement-expression")                                                                \
 	ARKLIB_PRAGMA_IGNORE ("-Wnullability-completeness")                                                                \
 	ARKLIB_PRAGMA_IGNORE ("-Wgnu-alignof-expression")                                                                  \
 	ARKLIB_PRAGMA_IGNORE ("-Wnullability-extension")                                                                   \
+	ARKLIB_PRAGMA_IGNORE ("-Wauto-decl-extensions")                                                                    \
 	ARKLIB_PRAGMA_IGNORE ("-Wgnu-label-as-value")                                                                      \
 	ARKLIB_PRAGMA_IGNORE ("-Wignored-attributes")                                                                      \
 	ARKLIB_PRAGMA_IGNORE ("-Wzero-length-array")                                                                       \
@@ -184,7 +187,7 @@
 #ifdef __has_include
 	#define ARKLIB_HAS_INCLUDE(X_) __has_include (X_)
 #else
-	#define ARKLIB_HAS_INCLUDE(X_)
+	#define ARKLIB_HAS_INCLUDE(X_) 0
 #endif
 
 #if defined(__has_c_attribute)

@@ -32,7 +32,7 @@ typedef ark_iterator (u0) ark_iterator;
 	({                                                                                                                 \
 		$static_assert ($typematch (Type_, ((CArray_)[0])));                                                           \
 		auto ___begin__					   = (CArray_);                                                                \
-		auto ___end__					   = ((CArray_) + ARK_COUNTOF (CArray_));                                      \
+		auto ___end__					   = ((CArray_) + countof (CArray_));                                          \
 		ark_iterator (Type_) ___iterator__ = {                                                                         \
 			.begin	 = ___begin__,                                                                                     \
 			.end	 = ___end__,                                                                                       \
@@ -85,7 +85,7 @@ typedef ark_iterator (u0) ark_iterator;
 #define ark_iterator_chain(...) ark_pp_concat (ark_iterator_chain_, ark_pp_nargs (__VA_ARGS__)) (__VA_ARGS__)
 
 #define ark_iterator_chain_3(X_, It1_, It2_)                                                                           \
-	$static_assert ($typematch ((It1_), (It2_)), "Iterators type do not match");                                       \
+	$static_assert ($typematch ((It1_), (It2_)), "iterators must have the same type");                                 \
 	for (int _chain_state_##X_ = 0; _chain_state_##X_ < 2; ++_chain_state_##X_)                                        \
 		for (auto X_		= (_chain_state_##X_ == 0) ? (It1_).begin : (It2_).begin,                                  \
 				  _end_##X_ = (_chain_state_##X_ == 0) ? (It1_).end : (It2_).end;                                      \
@@ -93,7 +93,7 @@ typedef ark_iterator (u0) ark_iterator;
 			 ++X_)
 
 #define ark_iterator_chain_4(X_, It1_, It2_, It3_)                                                                     \
-	$static_assert ($typematch ((It1_), (It2_)) && $typematch ((It2_), (It3_)), "Iterators type do not match");        \
+	$static_assert ($typematch ((It1_), (It2_)) && $typematch ((It2_), (It3_)), "iterators must have the same type");  \
 	for (int _chain_state_##X_ = 0; _chain_state_##X_ < 3; ++_chain_state_##X_)                                        \
 		for (auto X_		= (_chain_state_##X_ == 0)	 ? (It1_).begin                                                \
 							  : (_chain_state_##X_ == 1) ? (It2_).begin                                                \

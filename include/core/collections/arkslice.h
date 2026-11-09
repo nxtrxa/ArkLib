@@ -1,7 +1,7 @@
 #ifndef ARK_COLLECTIONS_slice_H_
 #define ARK_COLLECTIONS_slice_H_
 
-#include "internals/arkdefs.h"
+#include "arkdefs.h"
 
 ARK_BEGIN
 
@@ -15,10 +15,12 @@ ARK_BEGIN
 	#define slice_at	ark_slice_at
 #endif
 
-#define ark_slice(Type_)                                                                                               \
-	struct ark_pp_concat (ark_slice_, Type_) {                                                                         \
-		const Type_* data;                                                                                             \
-		ssz			 size;                                                                                             \
+#define ark_slice_t(Typename) struct ark_pp_concat (Typename, _slice)
+
+#define ark_slice(Typename)                                                                                            \
+	ark_slice_t (Typename) {                                                                                           \
+		sz					 size;                                                                                     \
+		const Typename* data __attr_counted_by__ (size);                                                               \
 	}
 
 // typedef ark_slice (u0_p) ark_slice;
@@ -34,31 +36,31 @@ ARK_BEGIN
 
 #define ark_make_slice(...) ark_pp_concat (ark_make_slice_, ark_pp_nargs (__VA_ARGS__)) (__VA_ARGS__)
 
-#define ark_make_slice_3(Type_, Buffer_, Buffer_Len_)                                                                  \
+#define ark_make_slice_3(Typename, Buffer_, Buffer_Len_)                                                               \
 	({                                                                                                                 \
-		(ark_slice (Type_)) {                                                                                          \
+		(ark_slice (Typename)) {                                                                                       \
 			.data = (Buffer_),                                                                                         \
 			.size = (Buffer_Len_),                                                                                     \
 		};                                                                                                             \
 	})
 
-#define ark_make_slice_4(Type_, Buffer_, Buffer_Len_, Lower_Bound_)                                                    \
+#define ark_make_slice_4(Typename, Buffer_, Buffer_Len_, Lower_Bound_)                                                 \
 	({                                                                                                                 \
 		auto ___buffer_len__  = (Buffer_Len_);                                                                         \
 		auto ___lower_bound__ = (Lower_Bound_);                                                                        \
-		(ark_slice (Type_)) {                                                                                          \
+		(ark_slice (Typename)) {                                                                                       \
 			.data = (Buffer_) + ___lower_bound__,                                                                      \
 			.size = ___buffer_len__ - ___lower_bound__,                                                                \
 		};                                                                                                             \
 	})
 
-#define ark_make_slice_5(Type_, Buffer_, Buffer_Len_, Lower_Bound_, Upper_Bound_)                                      \
+#define ark_make_slice_5(Typename, Buffer_, Buffer_Len_, Lower_Bound_, Upper_Bound_)                                   \
 	({                                                                                                                 \
 		ssz ___lower_bound__ = (Lower_Bound_);                                                                         \
 		ssz ___upper_bound__ = (Upper_Bound_);                                                                         \
 		ssz ___sliced__		 = ___upper_bound__ - ___lower_bound__ + 1;                                                \
 		$assert (___sliced__ <= (ssz)(Buffer_Len_) && "ark_make_slice: slice bounds exceeds buffer size");             \
-		(ark_slice (Type_)) {                                                                                          \
+		(ark_slice (Typename)) {                                                                                       \
 			.data = (Buffer_) + ___lower_bound__,                                                                      \
 			.size = ___sliced__,                                                                                       \
 		};                                                                                                             \
