@@ -1,25 +1,8 @@
 #ifndef ARKLIB_INTERFACES_STRING_H_
 #define ARKLIB_INTERFACES_STRING_H_
 
-/*------------------------------------------------------------------------------
- * Mutable -> can modify size in memory.
- *
- * Name                 Owned   Mutable  Null terminated  Specialized allocator
- *
- * ark_string           Yes     Yes      No               Yes
- * ark_bstring          Yes     No       No               No
- * ark_zstring          Yes     Yes      Yes              Yes
- * ark_wstring          Yes     Yes      No               Yes
- * ark_wbstring         Yes     No       No               No
- * ark_wzstring         Yes     Yes      Yes              Yes
- * ark_osstring         Yes     Yes      No               Yes
- * ark_string_view      No      No       No               No
- * ark_wstring_view     No      No       No               No
-------------------------------------------------------------------------------*/
 
-#import "collections/arkdarray.h"
-#import "collections/arkslice.h"
-#import "math/arkpair.h"
+#import "arkstring_types.h"
 
 ARK_BEGIN
 
@@ -86,14 +69,14 @@ ARK_BEGIN
 #define ark_string_at(Str, Idx)                                                                                        \
 	({                                                                                                                 \
 		sz __idx_ = (Idx);                                                                                             \
-		$assert (__idx_ < (Str)._len && "ark_string_at: index overflows string length");                               \
+		$assert_internal (__idx_ < (Str)._len && "ark_string_at: index overflows string length");                      \
 		(Str)._data[__idx_];                                                                                           \
 	})
 
 #define ark_string_ref(Str, Idx)                                                                                       \
 	({                                                                                                                 \
 		sz __idx_ = (Idx);                                                                                             \
-		$assert (__idx_ < (Str)._len && "ark_string_ref: index overflows string length");                              \
+		$assert_internal (__idx_ < (Str)._len && "ark_string_ref: index overflows string length");                     \
 		(Str)._data + __idx_;                                                                                          \
 	})
 
@@ -121,20 +104,6 @@ ARK_BEGIN
 
 #define ark_strsplit(...) (ark_darray_t (ark_bstring)) (ark_strsplit_fn (__VA_ARGS__))
 
-#define ARK_STRING_TYPES                                                                                               \
-	ARK_STRING_TYPE (ark_string)                                                                                       \
-	ARK_STRING_TYPE (ark_osstring)                                                                                     \
-	ARK_STRING_TYPE (ark_zstring)                                                                                      \
-	ARK_STRING_TYPE (ark_wstring)                                                                                      \
-	ARK_STRING_TYPE (ark_bstring)                                                                                      \
-	ARK_STRING_TYPE (ark_string_view)                                                                                  \
-	ARK_STRING_TYPE (ark_wstring_view)                                                                                 \
-	ARK_STRING_TYPE (ark_osstring_view)
-
-#define ARK_STRING_TYPE(StrType) ARK_CLASS (StrType);
-ARK_STRING_TYPES
-#undef ARK_STRING_TYPE
-
 /*
  * interface implementation for utf8 strings
  */
@@ -149,8 +118,9 @@ ARK_STRING_TYPES
 
 
 #define ARK_UTF8_STRING_FUNCTIONS_PROTOTYPES(StrType)                                                                  \
-	ARK_STRLCHOP_PROT (StrType)                                                                                        \
 	ARK_STRRCHOP_PROT (StrType)                                                                                        \
+	ARK_STRLCHOP_PROT (StrType)                                                                                        \
+	ARK_STRPCHOP_PROT (StrType)                                                                                        \
 	ARK_STRDCHOP_PROT (StrType)                                                                                        \
 	ARK_STRLTRIM_PROT (StrType)                                                                                        \
 	ARK_STRRTRIM_PROT (StrType)                                                                                        \
@@ -163,25 +133,37 @@ ARK_STRING_TYPES
 	ARK_STRSPLIT_PROT (StrType)                                                                                        \
 	ARK_STRSPLIT_AT_PROT (StrType)
 
-#define ARK_STRLCHOP_PROT(StrType)                                                                                     \
-	ARKAPI __decl_overloadable__ ark_string_view ark_strlchop (StrType* __noalias__ s_, sz n_);
-
 #define ARK_STRRCHOP_PROT(StrType)                                                                                     \
-	ARKAPI __decl_overloadable__ ark_string_view ark_strrchop (StrType* __noalias__ s_, sz n_);
+	ARKAPI __decl_overloadable__ ark_string_view ark_strlchop (StrType* __noalias__ s_, sz n_) __attr_noexcept__;
+
+#define ARK_STRLCHOP_PROT(StrType)                                                                                     \
+	ARKAPI __decl_overloadable__ ark_string_view ark_strrchop (StrType* __noalias__ s_, sz n_) __attr_noexcept__;
+
+#define ARK_STRPCHOP_PROT(StrType)                                                                                     \
+	ARKAPI __decl_overloadable__ ark_string_view ark_strdchop (StrType* __noalias__ s_, Char delim_) __attr_noexcept__;
 
 #define ARK_STRDCHOP_PROT(StrType)                                                                                     \
-	ARKAPI __decl_overloadable__ ark_string_view ark_strdchop (StrType* __noalias__ s_, char delim_);
+	ARKAPI __decl_overloadable__ ark_string_view ark_strpchop (StrType* __noalias__ s_, ark_string_view patt_)         \
+		__attr_noexcept__;                                                                                             \
+                                                                                                                       \
+	ARKAPI __decl_overloadable__ __decl_flatten__ ark_string_view ark_strpchop (                                       \
+		StrType* __noalias__ s_, CString __noalias__ patt_                                                             \
+	) __attr_noexcept__;
 
-#define ARK_STRLTRIM_PROT(StrType) ARKAPI __decl_overloadable__ u0 ark_strltrim (StrType* __noalias__ s_);
 
-#define ARK_STRRTRIM_PROT(StrType) ARKAPI __decl_overloadable__ u0 ark_strrtrim (StrType* __noalias__ s_);
+#define ARK_STRLTRIM_PROT(StrType)                                                                                     \
+	ARKAPI __decl_overloadable__ u0 ark_strltrim (StrType* __noalias__ s_) __attr_noexcept__;
 
-#define ARK_STRTRIM_PROT(StrType) ARKAPI __decl_overloadable__ u0 ark_strtrim (StrType* __noalias__ s_);
+#define ARK_STRRTRIM_PROT(StrType)                                                                                     \
+	ARKAPI __decl_overloadable__ u0 ark_strrtrim (StrType* __noalias__ s_) __attr_noexcept__;
+
+#define ARK_STRTRIM_PROT(StrType)                                                                                      \
+	ARKAPI __decl_overloadable__ u0 ark_strtrim (StrType* __noalias__ s_) __attr_noexcept__;
 
 #define ARK_STRFFO_PROT(StrType)                                                                                       \
 	ARKAPI __decl_overloadable__ Char* ark_strffo (StrType haystack_, StrType needle_);                                \
-	ARKAPI __decl_overloadable__ Char* ark_strffo (StrType haystack_, Char needle_);                                   \
-	ARKAPI __decl_overloadable__ Char* ark_strffo (StrType haystack_, CString __nonnull__ needle_);
+	ARKAPI __decl_overloadable__ Char* ark_strffo (StrType haystack_, CString __nonnull__ needle_);                    \
+	ARKAPI __decl_overloadable__ Char* ark_strffo (StrType haystack_, Char needle_);
 
 #define ARK_STRFLO_PROT(StrType)                                                                                       \
 	ARKAPI __decl_overloadable__ Char* ark_strflo (StrType haystack_, StrType needle_);                                \
@@ -335,60 +317,12 @@ static const u8 ark_bytes_for_utf8[256] = {
  *  @param LEN                : size of S in bytes
  *  @param INVALID <nullable> : stores the count of bad sequences
  *
- *  @notes: each ill-formed subsequence (stray continuation byte, invalid lead, truncated or malformed sequence,
- *          overlong forn, surrogate, > U+10FFFF) counts as ONE code point, the same as replacing it with U+FFFD.
+ *  @notes: each ill-formed subsequence (stray continuation byte, invalid lead, truncated or malformed
+ sequence,
+ *          overlong forn, surrogate, > U+10FFFF) counts as ONE code point, the same as replacing it with
+ U+FFFD.
  **/
-__decl_static_inline__ sz ark_utf8_strlen (CString s_, sz len_, sz* __nullable__ invalid_) __attr_noexcept__ {
-	sz i = 0, n = 0, ill = 0;
-
-	while (i < len_) {
-		u8 b	= (u8)s_[i];
-		sz need = ark_bytes_for_utf8[b];
-		n++;
-
-		if (need == 1) {
-			i++;
-			continue;
-		}
-		if (need == 0) {
-			i++;
-			ill++;
-			continue;
-		}
-
-		// Allowed range of the first continuation byte depends on the lead.
-		u8 lo = 0x80, hi = 0xBF;
-		switch (b) {
-			case 0xE0:
-				lo = 0xA0;
-				break; // reject overlong 3-byte
-			case 0xED:
-				hi = 0x9F;
-				break; // reject surrogates
-			case 0xF0:
-				lo = 0x90;
-				break; // reject overlong 4-byte
-			case 0xF4:
-				hi = 0x8F;
-				break; // reject > U+10FFFF
-			default:
-				break;
-		}
-
-		sz j = 1;
-		for (; j < need; ++j) {
-			if (i + j >= len_) break;
-			u8 c = (u8)s_[i + j];
-			if (c < lo || c > hi) break;
-			lo = 0x80;
-			hi = 0xBF;
-		}
-		if (j < need) ill++;
-		i += j;
-	}
-	if (invalid_) *invalid_ = ill;
-	return n;
-}
+ARKAPI sz ark_utf8_strlen (CString s_, sz len_, sz* __nullable__ invalid_) __attr_noexcept__;
 
 ARK_END
 

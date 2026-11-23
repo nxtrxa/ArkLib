@@ -29,7 +29,7 @@ decl_overridable_symbol (ark_allocator, arkstd_darray_allocator (u0), arkstd_all
 
 decl_overridable_symbol (sz, arkstd_darray_init_capacity (u0), 8)
 
-decl_overridable_symbol (sz, arkstd_darray_growth_factor (u0), 2.0)
+decl_overridable_symbol (sz, arkstd_darray_growth_factor (u0), 4.0)
 
 END_DECLS (ark_darray)
 

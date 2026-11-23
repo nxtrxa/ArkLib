@@ -5,18 +5,13 @@
 
 ARK_BEGIN
 
-#ifdef ARK_NAMESPACE
-	#define shift_args ark_shift_args
-	#define xstrlen	   ark_xstrlen
-#endif
-
-ARK_CLASS (ark_args) {
+ARK_CLASS (ark_cargs) {
 	char* argv;
 	char* env;
 	int	  argc;
 };
 
-__decl_overloadable__ __decl_static_inline__ ark_args ark_shift_args (int* argc, char*** argv, char*** env) {
+__decl_overloadable__ __decl_static_inline__ ark_cargs ark_shift_cargs (int* argc, char*** argv, char*** env) {
 	char* arg = nullptr;
 	char* e	  = nullptr;
 	if (*argc > 0) {
@@ -28,10 +23,10 @@ __decl_overloadable__ __decl_static_inline__ ark_args ark_shift_args (int* argc,
 		e = (**env);
 		(*env)++;
 	}
-	return (ark_args) {arg, e, *argc};
+	return (ark_cargs) {arg, e, *argc};
 }
 
-__decl_overloadable__ __decl_static_inline__ char* ark_shift_args (int* argc, char*** argv) {
+__decl_overloadable__ __decl_static_inline__ char* ark_shift_cargs (int* argc, char*** argv) {
 	if (*argc > 0) {
 		char* arg = **argv;
 		(*argv)++;
@@ -41,13 +36,19 @@ __decl_overloadable__ __decl_static_inline__ char* ark_shift_args (int* argc, ch
 	return nullptr;
 }
 
-__decl_static_inline__ sz ark_xstrlen (CString __nonnull__ s_) {
-	CString cp = s_;
-	while (*cp) {
-		cp++;
+__decl_const__ __decl_static_inline__ bool ark_buffers_overlap (U0* buff1_, sz len1_, U0* buff2_, sz len2_) {
+	if (len1_ == 0 || len2_ == 0 || !buff1_ || !buff2_) return false;
+
+	uintptr_t base1 = (uintptr_t)buff1_;
+	uintptr_t base2 = (uintptr_t)buff2_;
+
+	if (base1 < base2) {
+		return (base2 - base1) < len1_;
+	} else {
+		return (base1 - base2) < len2_;
 	}
-	return cp - s_;
 }
+
 
 ARK_END
 

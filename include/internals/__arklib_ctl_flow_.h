@@ -7,7 +7,7 @@ ARK_BEGIN
 
 #define ark_raii(Typename) __attr_cleanup__ (ark_pp_concat (Typename, _cleanup)) Typename
 
-#define ark_reinterpret_cast(Typename, EXPR) ARK_BIT_CAST (Typename, EXPR)
+#define ark_bit_cast(Typename, EXPR) ARK_BIT_CAST (Typename, EXPR)
 
 #define $if(COND, THEN, ELSE) ARK_CHOOSE_EXPR ((COND), (THEN), (ELSE))
 
@@ -52,66 +52,67 @@ ARK_BEGIN
 
 #define ark_class_iterable_member(Type, Name, ...)                                                                     \
 	union {                                                                                                            \
-		const Type __ark_class_citerable_member_ __VA_ARGS__;                                                          \
-		Type __ark_class_iterable_member_		 __VA_ARGS__;                                                          \
-		Type items								 __VA_ARGS__;                                                          \
-		Type data								 __VA_ARGS__;                                                          \
-		Type Name								 __VA_ARGS__;                                                          \
+		const Type __ark_citerable_member_ __VA_ARGS__;                                                                \
+		Type __ark_iterable_member_		   __VA_ARGS__;                                                                \
+		Type items						   __VA_ARGS__;                                                                \
+		Type data						   __VA_ARGS__;                                                                \
+		Type Name						   __VA_ARGS__;                                                                \
 	}
 
 #define ark_class_lenght_member(Type, Name, ...)                                                                       \
 	union {                                                                                                            \
-		Type __ark_class_lenght_member_ __VA_ARGS__;                                                                   \
-		Type lenght						__VA_ARGS__;                                                                   \
-		Type count						__VA_ARGS__;                                                                   \
-		Type size						__VA_ARGS__;                                                                   \
-		Type len						__VA_ARGS__;                                                                   \
-		Type Name						__VA_ARGS__;                                                                   \
+		Type __ark_lenght_member_ __VA_ARGS__;                                                                         \
+		Type lenght				  __VA_ARGS__;                                                                         \
+		Type count				  __VA_ARGS__;                                                                         \
+		Type size				  __VA_ARGS__;                                                                         \
+		Type len				  __VA_ARGS__;                                                                         \
+		Type Name				  __VA_ARGS__;                                                                         \
 	}
 
 #define ark_class_capacity_member(Type, Name, ...)                                                                     \
 	union {                                                                                                            \
-		Type __ark_class_capacity_member_ __VA_ARGS__;                                                                 \
-		Type capacity					  __VA_ARGS__;                                                                 \
-		Type cap						  __VA_ARGS__;                                                                 \
-		Type Name						  __VA_ARGS__;                                                                 \
+		Type __ark_capacity_member_ __VA_ARGS__;                                                                       \
+		Type capacity				__VA_ARGS__;                                                                       \
+		Type cap					__VA_ARGS__;                                                                       \
+		Type Name					__VA_ARGS__;                                                                       \
 	}
 
 #define ark_class_head_member(Type, Name, ...)                                                                         \
 	union {                                                                                                            \
-		const Type __ark_class_chead_member_ __VA_ARGS__;                                                              \
-		Type __ark_class_head_member_		 __VA_ARGS__;                                                              \
-		Type first							 __VA_ARGS__;                                                              \
-		Type Name							 __VA_ARGS__;                                                              \
+		const Type __ark_chead_member_ __VA_ARGS__;                                                                    \
+		Type __ark_head_member_		   __VA_ARGS__;                                                                    \
+		Type first					   __VA_ARGS__;                                                                    \
+		Type Name					   __VA_ARGS__;                                                                    \
 	}
 
 #define ark_class_tail_member(Type, Name, ...)                                                                         \
 	union {                                                                                                            \
-		const Type __ark_class_ctail_member_ __VA_ARGS__;                                                              \
-		Type __ark_class_tail_member_		 __VA_ARGS__;                                                              \
-		Type last							 __VA_ARGS__;                                                              \
-		Type Name							 __VA_ARGS__;                                                              \
+		const Type __ark_ctail_member_ __VA_ARGS__;                                                                    \
+		Type __ark_tail_member_		   __VA_ARGS__;                                                                    \
+		Type last					   __VA_ARGS__;                                                                    \
+		Type Name					   __VA_ARGS__;                                                                    \
 	}
 
-#define ark_class_value_member(Type, Name, ...)                                                                        \
+#define ark_class_payload_member(Type, Name, ...)                                                                      \
 	union {                                                                                                            \
-		Type __ark_class_data_member_ __VA_ARGS__;                                                                     \
-		Type value					  __VA_ARGS__;                                                                     \
-		Type data					  __VA_ARGS__;                                                                     \
-		Type item					  __VA_ARGS__;                                                                     \
-		Type Name					  __VA_ARGS__;                                                                     \
+		Type __ark_data_member_ __VA_ARGS__;                                                                           \
+		Type value				__VA_ARGS__;                                                                           \
+		Type data				__VA_ARGS__;                                                                           \
+		Type item				__VA_ARGS__;                                                                           \
+		Type payload			__VA_ARGS__;                                                                           \
+		Type Name				__VA_ARGS__;                                                                           \
 	}
 
 #define ark_class_next_member(Type, Name, ...)                                                                         \
 	union {                                                                                                            \
-		Type __ark_class_next_member_ __VA_ARGS__;                                                                     \
-		Type Name					  __VA_ARGS__;                                                                     \
+		Type __ark_next_member_ __VA_ARGS__;                                                                           \
+		Type Name				__VA_ARGS__;                                                                           \
 	}
 
 #define ark_class_prev_member(Type, Name, ...)                                                                         \
 	union {                                                                                                            \
-		Type __ark_class_prev_member_ __VA_ARGS__;                                                                     \
-		Type Name					  __VA_ARGS__;                                                                     \
+		Type __ark_prev_member_ __VA_ARGS__;                                                                           \
+		Type Name				__VA_ARGS__;                                                                           \
 	}
 
 #define $foreach(...) ark_pp_concat (ark_foreach_, ark_pp_nargs (__VA_ARGS__)) (__VA_ARGS__)
@@ -139,25 +140,29 @@ ARK_BEGIN
 		 __keep_ = !__keep_, --(Idx))                                                                                  \
 		for (auto(Elem) = (Begin) + (Idx); __keep_; __keep_ = !__keep_)
 
-#define $ll_for(...) ark_pp_concat (ark_ll_for_, ark_pp_nargs (__VA_ARGS__)) (__VA_ARGS__)
+#define $llfor(...) ark_pp_concat (ark_ll_for_, ark_pp_nargs (__VA_ARGS__)) (__VA_ARGS__)
 
-#define ark_ll_for_2(Node, Head) for (auto(Node) = (Head); (Node); (Node) = (Node)->__ark_class_next_member_)
+#define ark_ll_for_2(Node, Head) for (auto(Node) = (Head); (Node); (Node) = (Node)->__ark_next_member_)
 
 #define ark_ll_for_3(Node, Head, NextMember) for (auto(Node) = (Head); (Node); (Node) = (Node)->NextMember)
 
-#define $ll_foreach(Item, LList)                                                                                       \
-	for (bool __break_ = false, __once_ = true; __once_; __once_ = false)                                              \
-		for (auto __node_ = (LList).__ark_class_head_member_; __node_ && !__break_;                                    \
-			 __node_	  = __node_->__ark_class_next_member_)                                                         \
-			for (auto Item = &__node_->__ark_class_data_member_; Item && (__break_ = true);                            \
-				 Item = nullptr, __break_ = false)
+#define $llforeach(...) ark_pp_concat (ark_ll_foreach_, ark_pp_nargs (__VA_ARGS__)) (__VA_ARGS__)
 
-#define $ll_cforeach(Item, LList)                                                                                      \
+#define ark_ll_foreach_2(Item, LList)                                                                                  \
 	for (bool __break_ = false, __once_ = true; __once_; __once_ = false)                                              \
-		for (auto __node_ = (LList).__ark_class_chead_member_; __node_ && !__break_;                                   \
-			 __node_	  = __node_->__ark_class_next_member_)                                                         \
-			for (auto Item = &__node_->__ark_class_data_member_; Item && (__break_ = true);                            \
-				 Item = nullptr, __break_ = false)
+		for (auto __node_ = (LList).__ark_head_member_; __node_ && !__break_; __node_ = __node_->__ark_next_member_)   \
+			for (auto Item = &__node_->__ark_data_member_; Item && (__break_ = true); Item = nullptr, __break_ = false)
+
+#define ark_ll_foreach_3(Idx, Item, LList)                                                                             \
+	for (sz __break_ = 0, __once_ = 1, (Idx) = 0; __once_; __once_ = 0)                                                \
+		for (auto __node_ = (LList).__ark_head_member_; __node_ && !__break_;                                          \
+			 __node_	  = __node_->__ark_next_member_, ++(Idx))                                                      \
+			for (auto Item = &__node_->__ark_data_member_; Item && (__break_ = true); Item = nullptr, __break_ = false)
+
+#define $llcforeach(Item, LList)                                                                                       \
+	for (bool __break_ = false, __once_ = true; __once_; __once_ = false)                                              \
+		for (auto __node_ = (LList).__ark_chead_member_; __node_ && !__break_; __node_ = __node_->__ark_next_member_)  \
+			for (auto Item = &__node_->__ark_data_member_; Item && (__break_ = true); Item = nullptr, __break_ = false)
 
 
 ARK_END

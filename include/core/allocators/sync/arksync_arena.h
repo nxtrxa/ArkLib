@@ -61,7 +61,7 @@ struct region;
 
 typedef ark_expect (ARKSYNC_ARENA, ark_sync_arena*) ark_expect_sync_arena;
 
-ark_faultdefs (ARKSYNC_ARENA_OUT_OF_MEMORY, ARKSYNC_ARENA_MUTEX_INIT);
+ark_faultdef (ARKSYNC_ARENA_OUT_OF_MEMORY, ARKSYNC_ARENA_MUTEX_INIT);
 
 ARKAPI const ark_allocator_vtable ark_sync_arena_allocator_vtable;
 

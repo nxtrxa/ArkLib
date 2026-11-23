@@ -1,9 +1,9 @@
 
+#include "io/arkfstream.h"
+
 #include <fcntl.h>
 #include <sys/mman.h>
 #include <sys/types.h>
-
-#include "io/arkfstream.h"
 
 ARK_BEGIN
 
@@ -134,6 +134,6 @@ ARKEXPORT __decl_overloadable__ u0 ark_fstream_write (ark_file* __noalias__ f_, 
 	return ark_fstream_write (f_, ark_make_string_view (buff_));
 }
 
-ARKEXPORT ssz ark_fstream_read (ark_file*, u0* __noalias__ buff_, sz nbytes_);
+ARKEXPORT sz ark_fstream_read (ark_file*, u0* __noalias__ buff_, sz nbytes_);
 
 ARK_END

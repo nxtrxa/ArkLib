@@ -26,19 +26,33 @@ ARK_BEGIN
 #endif
 
 #define $assert(Assertion, ...)                                                                                        \
-	((Assertion) ? nullptr : __ark_assert_fail_ (#Assertion #__VA_ARGS__, $file, $function, $line))
+	((Assertion) ? nullptr : __ark_assert_fail_ (#Assertion, $file, $function, $line __VA_OPT__ (, ) __VA_ARGS__))
 
 #if ARKLIB_DEBUG_BUILD
 	#define $assert_internal $assert
+
+	#define ARK_DCHECK(Check_, ...)                                                                                    \
+		if (Check_) {                                                                                                  \
+			__VA_ARGS__                                                                                                \
+		}
+
+	#define ark_dbg_scope(...) __VA_ARGS__
+
+	#define ark_dump_expr(...)			  ark_pp_foreach (__ark_dump_expr_, __VA_ARGS__)
+	#define __ark_dump_expr_(X)			  ___ark_dump_expr__ X
+	#define ___ark_dump_expr__(Fmt, Expr) printf (#Expr Fmt, Expr);
+
+	#define ark_dump_struct(Obj)                                                                                       \
+		ARKLIB_PRAGMA_PUSH                                                                                             \
+		ARKLIB_PRAGMA_IGNORE ("-Wformat-pedantic")                                                                     \
+		ARK_DUMP_STRUCT ((Obj), printf)                                                                                \
+		ARKLIB_PRAGMA_POP
 #else
 	#define $assert_internal(...)
-#endif
-
-#if ARKLIB_DEBUG_BUILD
-	#define ARK_DCHECK(Check_, ...)                                                                                    \
-		if (Check_) __VA_ARGS__
-#else
 	#define ARK_DCHECK(...)
+	#define ark_dbg_scope(...)
+	#define ark_dump_expr(...)
+	#define ark_dump_struct(...)
 #endif
 
 /* Diagnostic Logging Macros */
@@ -144,11 +158,32 @@ __decl_cold__ __decl_noinline__ static inline u0* __nullable__ __ark_log_ (
 	return nullptr;
 }
 
-__decl_noreturn__ __decl_cold__ __decl_noinline__ static inline u0* __nonnull__ __ark_assert_fail_ (
+__decl_noreturn__ __decl_cold__ __decl_noinline__ __decl_overloadable__ static inline u0* __nonnull__
+__ark_assert_fail_ (
+	CString __noalias__ assertion_,
+	CString __noalias__ file,
+	CString __noalias__ func_,
+	unsigned			line_,
+	CString __noalias__ fmt,
+	...
+) {
+	fflush (stderr);
+	fprintf (stderr, "assertion: %s failed:\n\t%s:%u in function %s:\n", assertion_, file, line_, func_);
+	va_list va;
+	va_start (va);
+	vfprintf (stderr, fmt, va);
+	fputs ("\n\n", stderr);
+	va_end (va);
+	abort ();
+}
+
+__decl_noreturn__ __decl_cold__ __decl_noinline__ __decl_overloadable__ static inline u0* __nonnull__
+__ark_assert_fail_ (
 	CString __noalias__ assertion_, CString __noalias__ file, CString __noalias__ func_, unsigned line_
 ) {
 	fflush (stderr);
-	fprintf (stderr, "assertion: %s failed in: %s:%u in function %s\n", assertion_, file, line_, func_);
+	fprintf (stderr, "assertion: %s failed:\n\t%s:%u in function %s:\n", assertion_, file, line_, func_);
+	fputs ("\n\n", stderr);
 	abort ();
 }
 

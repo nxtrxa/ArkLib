@@ -77,7 +77,7 @@ ARK_CLASS (ark_temp_async_arena) {
 
 typedef ark_expect (ARKASYNC_ARENA, ark_async_arena*) ark_expect_async_arena;
 
-ark_faultdefs (ARKASYNC_ARENA_OUT_OF_MEMORY, ARKASYNC_ARENA_MUTEX_INIT);
+ark_faultdef (ARKASYNC_ARENA_OUT_OF_MEMORY, ARKASYNC_ARENA_MUTEX_INIT);
 
 ARKAPI const ark_allocator_vtable ark_async_arena_allocator_vtable;
 

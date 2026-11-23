@@ -17,11 +17,6 @@ ARK_BEGIN
 	#define make_string_view  ark_make_string_view
 #endif
 
-ARK_CLASS (ark_string_view) {
-	ark_class_iterable_member (CString, _data);
-	ark_class_lenght_member (sz, _len);
-};
-
 #define ark_class_string_view(S_, ...) ark_string_view S_ = ark_make_string_view (__VA_ARGS__)
 
 #define ark_string_view_from(S_)                                                                                       \

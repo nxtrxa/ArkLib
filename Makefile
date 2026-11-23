@@ -23,8 +23,8 @@ WFLAGS  := -Wall -Wextra -Wpedantic -Wswitch-enum -Wno-import-preprocessor-direc
            -Wsizeof-pointer-memaccess -Wshift-overflow -Wincomplete-umbrella
 
 # feature flag
-FFLAGS  := -fdefer-ts -fmodules -fbuiltin-module-map -D_GNU_SOURCE -fblocks -fPIC \
-           -Xclang -fexperimental-bounds-safety -Xclang -fexperimental-overflow-behavior-types
+FFLAGS  := -fdefer-ts -fmodules -fbuiltin-module-map -D_GNU_SOURCE -fblocks -fPIC -fstrict-aliasing \
+           -Xclang -fexperimental-bounds-safety -Xclang -fexperimental-overflow-behavior-types -D_FORTIFY_SOURCE=3
 
 CFLAGS  := $(IFLAGS) $(WFLAGS) $(FFLAGS)
 
@@ -42,6 +42,7 @@ CFLAGS_REL_NOLTO := -O3 -march=native
 CFLAGS_REL       := $(CFLAGS_REL_NOLTO) $(LTOFLAGS)
 CFLAGS_DBG       := -g -O0 -DDEBUG -fno-omit-frame-pointer
 
+SANITIZE_BOUNDS := -fsanitize=bounds
 SANITIZE_ASAN := -fsanitize=address
 SANITIZE_MSAN := -fsanitize=memory -fsanitize-memory-track-origins
 SANITIZE_TSAN := -fsanitize=thread
@@ -58,6 +59,12 @@ ifdef DEBUG
     BIN_DIR      := bin/debug
     LIB_DIR      := arklib/debug
     TEST_OUT_DIR := tests/out/debug
+else ifdef BDS
+    BUILD_MODE   := debug
+    CFLAGS       += $(CFLAGS_DBG) $(SANITIZE_BOUNDS)
+    BIN_DIR      := bin/debug/bounds
+    LIB_DIR      := arklib/debug/bounds
+    TEST_OUT_DIR := tests/out/debug/bounds
 else ifdef ASAN
     BUILD_MODE   := debug
     CFLAGS       += $(CFLAGS_DBG) $(SANITIZE_ASAN)
@@ -149,6 +156,8 @@ debug:
 	@$(MAKE) DEBUG=1 all
 release:
 	@$(MAKE) RELEASE=1 all
+bds:
+	@$(MAKE) BDS=1 all
 asan:
 	@$(MAKE) ASAN=1 all
 msan:
@@ -245,6 +254,8 @@ dbg_%:
 	@$(MAKE) DEBUG=1 run_$*
 rel_%:
 	@$(MAKE) RELEASE=1 run_$*
+bds_%:
+	@$(MAKE) BDS=1 run_$*
 asan_%:
 	@$(MAKE) ASAN=1 run_$*
 msan_%:

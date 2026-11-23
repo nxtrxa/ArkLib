@@ -6,20 +6,26 @@
 #import <error.h>
 
 #import "__arklib_attributes_.h"
+#import "__arklib_crt_.h"
 #import "__arklib_features_.h"
-#import "__arklib_pputils_.h"
+#import "__arklib_ppmanip_.h"
 #import "__arklib_type_traits_.h"
 #import "__arklib_types_.h"
 
 ARK_BEGIN
 
-static constexpr fault ARK_SUCCESS = 0;
+#define ARK_EXPECT_MSG_BUFFER_SZ 128
+
+enum : fault {
+	$NOP	 = -1,
+	$SUCCESS = 0,
+};
 
 ARK_INTERNAL_CLASS (fault_calle_site_info) {
 	CString _to_str;
 	CString _file;
 	CString _func;
-	CString _msg;
+	char	_msg[ARK_EXPECT_MSG_BUFFER_SZ];
 	fault	_value;
 	u32		_line;
 	int		_errno;
@@ -28,16 +34,16 @@ ARK_INTERNAL_CLASS (fault_calle_site_info) {
 /*
  * Declare an enum of fault values
  */
-#define ark_faultdefs(...)		enum : fault { ark_pp_foreach (__ark_def_fault_, __VA_ARGS__) }
+#define ark_faultdef(...)		enum : fault { ark_pp_foreach (__ark_def_fault_, __VA_ARGS__) }
 #define __ark_def_fault_(Fault) Fault = __COUNTER__ + 1,
 
 #define ark_expect_t(Ctx) struct ark_pp_concat (Ctx, _EXPECT)
 
 #define ark_raise_fault(FaultObj) ark_internal_class (fault_calle_site_info) * (FaultObj) = ark_fault_record ()
 
-#define ark_expect_on_success(Fault) $likely ((Fault) == ARK_SUCCESS)
+#define ark_expect_on_success(Fault) $likely ((Fault) == $SUCCESS)
 
-#define ark_expect_on_fault(Fault) $unlikely ((Fault) != ARK_SUCCESS)
+#define ark_expect_on_fault(Fault) $unlikely ((Fault) != $SUCCESS)
 
 #define ark_expect(Ctx, ExpecType)                                                                                     \
 	__decl_nodiscard__ ark_expect_t (Ctx) {                                                                            \
@@ -52,15 +58,15 @@ ARK_INTERNAL_CLASS (fault_calle_site_info) {
 
 #define ark_unexpected(Ctx, Fault, ...)                                                                                \
 	({                                                                                                                 \
-		ark_record_fault ($file, $fnsig, $line, ""__VA_ARGS__, #Fault, (Fault));                                       \
+		ark_record_fault ($file, $fnsig, $line, #Fault, (Fault)__VA_OPT__ (, ) __VA_ARGS__);                           \
 		(ark_expect_t (Ctx)) {                                                                                         \
 			._fault = (Fault),                                                                                         \
 		};                                                                                                             \
 	})
 
-#define ark_unexpected_fault(Fault, ...)                                                                               \
+#define ark_fault(Fault, ...)                                                                                          \
 	({                                                                                                                 \
-		ark_record_fault ($file, $fnsig, $line, ""__VA_ARGS__, #Fault, (Fault));                                       \
+		ark_record_fault ($file, $fnsig, $line, #Fault, (Fault)__VA_OPT__ (, ) __VA_ARGS__);                           \
 		Fault;                                                                                                         \
 	})
 
@@ -130,8 +136,19 @@ ARK_INTERNAL_CLASS (fault_calle_site_info) {
 		R.unwrap;                                                                                                      \
 	})
 
-ARKAPI __decl_cold__ __decl_noinline__ u0
-ark_record_fault (CString file_, CString fnsig_, u32 line_, CString msg_, CString to_str_, fault value_);
+ARKAPI __decl_overloadable__ __decl_cold__ __decl_noinline__ u0 ark_record_fault (
+	CString __noalias__ file_,
+	CString __noalias__ fnsig_,
+	u32					line_,
+	CString __noalias__ to_str_,
+	fault				value_,
+	CString __noalias__ fmt_,
+	...
+);
+
+ARKAPI __decl_overloadable__ __decl_cold__ __decl_noinline__ u0 ark_record_fault (
+	CString __noalias__ file_, CString __noalias__ fnsig_, u32 line_, CString __noalias__ to_str_, fault value_
+);
 
 ARKAPI __decl_cold__ __decl_noinline__ ark_internal_class (fault_calle_site_info) * ark_fault_record (u0);
 

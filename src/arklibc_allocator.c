@@ -43,7 +43,7 @@ ARKXWEAK u0* ark_libc_realloc (u0*, u0* ptr_, sz old_sz_, sz new_sz_, sz alignme
 	}
 }
 
-ARKXWEAK u0 ark_libc_dealloc (u0*, u0* __noalias__ ptr_) {
+ARKXWEAK u0 ark_libc_dealloc (u0*, u0* __restrict__ ptr_) {
 	ARK_DCHECK (!ptr_, {
 		ARK_WARN ("passed nullptr");
 		return;

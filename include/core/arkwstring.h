@@ -8,15 +8,6 @@ ARK_BEGIN
 #ifdef ARK_NAMESPACE
 #endif
 
-ARK_INTERFACE (ark_allocator);
-
-ARK_CLASS (ark_wstring) {
-	wcstring	  data;
-	sz			  len;
-	sz			  capacity;
-	ark_allocator allocator;
-};
-
 #define ark_class_wstring(ZStr_, ...) __attr_cleanup__ (ark_destroy_wstring) ZStr_ = ark_make_wstring (__VA_ARGS__)
 
 #define ark_wstring_from(...) ark_pp_concat (ark_wstring_from_, ark_pp_nargs (__VA_ARGS__)) (__VA_ARGS__)

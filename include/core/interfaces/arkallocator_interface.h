@@ -43,30 +43,27 @@ ARK_BEGIN
 
 #define ark_talloc_2(Ptr, Count)                                                                                       \
 	({                                                                                                                 \
-		sz	__bytes_;                                                                                                  \
-		sz	__tsize_ = sizeof (*(Ptr));                                                                                \
-		u0* __ptr_	 = nullptr;                                                                                        \
-		$unlikely (ckd_mul (&__bytes_, Count, __tsize_)) {                                                             \
-			ARK_WARN ("arithmetic operation (sizeof(" #Ptr ") * " #Count " overflows size_t");                         \
-		} else {                                                                                                       \
-			__ptr_ = ARK_MALLOC (__bytes_);                                                                            \
-		}                                                                                                              \
-		__ptr_;                                                                                                        \
+		sz					 __bytes_;                                                                                 \
+		__decl_unused__ bool __ok_ = ckd_mul (&__bytes_, Count, sizeof (*(Ptr)));                                      \
+		$assert_internal (                                                                                             \
+			__ok_ == 0, "arithmetic " #Count " * " ark_pp_stringfy (sizeof (*(Ptr))) " operation overflows size_t"     \
+		);                                                                                                             \
+		ARK_MALLOC (__bytes_);                                                                                         \
 	})
 
 #define ark_talloc_3(Ptr, Count, Align)                                                                                \
 	({                                                                                                                 \
 		$assert_internal (ark_math_is_pow2 (Align) && "alignment must be a power of 2");                               \
-		sz	__bytes_;                                                                                                  \
-		sz	__tsize_ = sizeof (*(Ptr));                                                                                \
-		u0* __ptr_	 = nullptr;                                                                                        \
-		$unlikely (ckd_mul (&__bytes_, Count, __tsize_)) {                                                             \
-			ARK_WARN ("arithmetic operation (sizeof(" #Ptr ") * " #Count " overflows size_t");                         \
-		} else {                                                                                                       \
-			__ptr_ = ARK_ALIGNED_ALLOC ((Align), __bytes_);                                                            \
-		}                                                                                                              \
-		__ptr_;                                                                                                        \
+		sz __bytes_;                                                                                                   \
+		$assert_internal (ckd_mul (&__bytes_, Count, sizeof (*(Ptr)), "arithmetic operation overflows size_t") == 0);  \
+		ARK_ALIGNED_ALLOC ((Align), __bytes_);                                                                         \
 	})
+
+#define ark_raii_talloc(Ptr, ...)                                                                                      \
+	ark_talloc (Ptr __VA_OPT__ (, ) __VA_ARGS__);                                                                      \
+	_Defer {                                                                                                           \
+		ARK_FREE (Ptr);                                                                                                \
+	}
 
 #ifndef ark_static_alloc
 	#define ark_static_alloc alloca
@@ -107,7 +104,7 @@ ARK_BEGIN
 		auto __alloc_sz_  = (AllocSz);                                                                                 \
 		auto __align_	  = (Align);                                                                                   \
 		auto __ptr_		  = __allocator_._vptr->_alloc (__allocator_._ctx, __alloc_sz_, __align_);                     \
-		if (__ptr_) {                                                                                                  \
+		$likely (__ptr_) {                                                                                             \
 			ARK_ASSUME (__ptr_);                                                                                       \
 			ARK_MEMSET (__ptr_, 0, __alloc_sz_);                                                                       \
 			ark_report_allocation (__allocator_._vptr->_type, __ptr_, __alloc_sz_, __align_);                          \
@@ -248,7 +245,7 @@ bool ark_calc_alloc_size (sz* out_, sz hdr_sz_, sz count_, sz elem_sz_, sz align
 	sz bytes;
 	$unlikely (ckd_mul (&bytes, count_, elem_sz_) || ckd_add (&bytes, bytes, hdr_sz_)) return false;
 	if (alignment_ > 1) {
-		if (ckd_add (&bytes, bytes, alignment_ - 1)) return false;
+		$unlikely (ckd_add (&bytes, bytes, alignment_ - 1)) return false;
 		bytes = ark_math_align_down (bytes, alignment_);
 	}
 	*out_ = bytes;

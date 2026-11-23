@@ -13,19 +13,12 @@
 
 ARK_BEGIN
 
-ARK_CLASS (ark_string) {
-	sz			  _capacity;
-	sz			  _len; /* excludes null terminator */
-	cstring _data __attr_counted_by__ (_capacity);
-	ark_allocator _allocator;
-};
-
 ARK_CLASS (ark_bstring);
 ARK_CLASS (ark_string_view);
 
 typedef ark_expect (ARK_STRING, ark_string) ark_expect_string;
 
-ark_faultdefs (ARK_STRING_SIZE_OVERFLOW, ARK_STRING_OUT_OF_MEMORY);
+ark_faultdef (ARK_STRING_SIZE_OVERFLOW, ARK_STRING_OUT_OF_MEMORY);
 
 #define ark_class_string(Str, FaultHandler, ...)                                                                       \
 	__attr_cleanup__ (ark_destroy_string_fn)                                                                           \
@@ -34,8 +27,8 @@ ark_faultdefs (ARK_STRING_SIZE_OVERFLOW, ARK_STRING_OUT_OF_MEMORY);
 #define ark_class_string_unwrap(S, ...)                                                                                \
 	__attr_cleanup__ (ark_destroy_string_fn) ark_string S = ark_make_string (__VA_ARGS__).unwrap
 
-#define ark_destroy_string(...)		   ark_pp_foreach (__ark__destroy_string_, __VA_ARGS__)
-#define __ark__destroy_string_(StrPtr) ark_destroy_string_fn (StrPtr);
+#define ark_destroy_string(...)		  ark_pp_foreach (__ark_destroy_string_, __VA_ARGS__)
+#define __ark_destroy_string_(StrPtr) ark_destroy_string_fn ((ark_string*)StrPtr);
 
 #define ark_string_from(...) ark_pp_concat (ark_string_from_, ark_pp_nargs (__VA_ARGS__)) (__VA_ARGS__)
 

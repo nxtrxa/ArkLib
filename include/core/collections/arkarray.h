@@ -27,22 +27,22 @@
 
 ARK_BEGIN
 
-#define ark_array_t(Type, Sz) struct ark_pp_concat (ark_array_, Type, _, Sz)
+#define ark_array_t(Typename, Sz) struct ark_pp_concat (ark_array_, Typename, _, Sz)
 
-#define ark_array_def(Type, Sz)                                                                                        \
-	ark_array_t (Type, Sz) {                                                                                           \
-		ark_class_lenght_member (sz, _size);                                                                           \
-		ark_class_iterable_member (Type, _data, []);                                                                   \
+#define ark_array_def(Typename, Sz)                                                                                    \
+	ark_array_t (Typename, Sz) {                                                                                       \
+		sz		 _size;                                                                                                \
+		Typename _data[] __attr_counted_by__ (_size);                                                                  \
 	}
 
-#define ark_array(Type, Sz) ark_array_def (Type, Sz)*
+#define ark_array(Typename, Sz) ark_array_def (Typename, Sz)*
 
 typedef ark_array_def (u0_p, 0) ark_array_t;
 
 typedef ark_array (u0_p, 0) ark_array;
 
-#define ark_class_array(Type, Sz, Arr_, ...)                                                                           \
-	ark_array (Type, Sz) Arr_ = ark_make_array (Type, Sz __VA_OPT__ (, ) __VA_ARGS__)
+#define ark_class_array(Typename, Sz, Arr_, ...)                                                                       \
+	ark_array (Typename, Sz) Arr_ = ark_make_array (Typename, Sz __VA_OPT__ (, ) __VA_ARGS__)
 
 #define ark_array_elemtypeof(Arr_) typeof (*(Arr_)->_data)
 #define ark_array_elemszof(Arr_)   sizeof (ark_array_elemtypeof (Arr_))
@@ -61,21 +61,21 @@ typedef ark_array (u0_p, 0) ark_array;
 
 #define ark_make_array(...) ark_pp_concat (ark_make_array_, ark_pp_nargs (__VA_ARGS__)) (__VA_ARGS__)
 
-#define ark_make_array_2(Type, Sz)                                                                                     \
+#define ark_make_array_2(Typename, Sz)                                                                                 \
 	({                                                                                                                 \
-		ark_array (Type, Sz) __arr_ = ark_static_alloc (sizeof (ark_array_t) + sizeof (Type) * Sz);                    \
-		__arr_->_size				= (Sz);                                                                            \
+		ark_array (Typename, Sz) __arr_ = ark_static_alloc (sizeof (ark_array_t) + sizeof (Typename) * Sz);            \
+		__arr_->_size					= (Sz);                                                                        \
 		__arr_;                                                                                                        \
 	})
 
 
-#define ark_make_array_3(Type, Sz, CArray_)                                                                            \
+#define ark_make_array_3(Typename, Sz, CArray_)                                                                        \
 	({                                                                                                                 \
 		$static_assert ($is_c_array (CArray_));                                                                        \
-		$static_assert ($typematch (Type, typeof (*(CArray_))));                                                       \
+		$static_assert ($typematch (Typename, typeof (*(CArray_))));                                                   \
 		$static_assert (Sz == countof (CArray_));                                                                      \
-		auto __arr_ = ark_make_array_2 (Type, Sz);                                                                     \
-		ARK_MEMCPY (__arr_->_data, CArray_, (ark_math_min ((Sz), countof (CArray_))) * sizeof (Type));                 \
+		auto __arr_ = ark_make_array_2 (Typename, Sz);                                                                 \
+		ARK_MEMCPY (__arr_->_data, CArray_, (ark_math_min ((Sz), countof (CArray_))) * sizeof (Typename));             \
 		__arr_;                                                                                                        \
 	})
 

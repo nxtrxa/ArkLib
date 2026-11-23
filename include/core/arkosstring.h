@@ -10,16 +10,6 @@ ARK_BEGIN
 
 #endif
 
-ARK_INTERFACE (ark_allocator);
-ARK_CLASS (ark_string);
-
-ARK_CLASS (ark_osstring) {
-	oscstring	  data;
-	sz			  len;
-	sz			  capacity;
-	ark_allocator allocator;
-};
-
 #define ark_osstring_from(...) ark_pp_concat (ark_osstring_from_, ark_pp_nargs (__VA_ARGS__)) (__VA_ARGS__)
 
 #define ark_osstring_from_1(S_) ark_make_osstring ((S_).data, (S_).len)

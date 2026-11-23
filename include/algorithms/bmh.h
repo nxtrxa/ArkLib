@@ -26,7 +26,7 @@ ARK_BEGIN
 		Occs                                                                                                           \
 	)
 
-ark_faultdefs (ARK_BMH_INVALID_PATTERN, ARK_BMH_ZERO_OCCURENCES);
+ark_faultdef (ARK_BMH_INVALID_PATTERN, ARK_BMH_ZERO_OCCURENCES);
 
 typedef ark_darray (u32) ark_bmh_offsets;
 

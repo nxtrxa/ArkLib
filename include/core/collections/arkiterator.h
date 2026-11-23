@@ -17,149 +17,152 @@ ARK_BEGIN
 	#define iterator_cycle ark_iterator_cycle
 #endif
 
-#define ark_iterator(Type_)                                                                                            \
-	struct ark_pp_concat (ark_iterator_, Type_) {                                                                      \
-		Type_* __nonnull__ begin;                                                                                      \
-		Type_* __nonnull__ end;                                                                                        \
-		Type_* __nonnull__ current;                                                                                    \
+#define ark_iterator_t(Typename) struct ark_pp_concat (Typename, _iterator)
+
+#define ark_iterator(Typename)                                                                                         \
+	ark_iterator_t (Typename) {                                                                                        \
+		Typename* __nonnull__ _begin;                                                                                  \
+		Typename* __nonnull__ _end;                                                                                    \
+		Typename* __nonnull__ _current;                                                                                \
 	}
 
-typedef ark_iterator (u0) ark_iterator;
+#define ark_class_iterator(Typename, Name, ...) ark_iterator (Typename) Name = ark_make_iterator (Typename, __VA_ARGS__)
 
-#define ark_make_iterator(...) ark_pp_concat (ark_make_iterator_, ark_pp_nargs (__VA_ARGS__)) (__VA_ARGS__)
+#define ark_make_iterator(...) ark_pp_concat (__ark_make_iterator_, ark_pp_nargs (__VA_ARGS__)) (__VA_ARGS__)
 
-#define ark_make_iterator_2(Type_, CArray_)                                                                            \
+#define __ark_make_iterator_2(Typename, CArray)                                                                        \
 	({                                                                                                                 \
-		$static_assert ($typematch (Type_, ((CArray_)[0])));                                                           \
-		auto ___begin__					   = (CArray_);                                                                \
-		auto ___end__					   = ((CArray_) + countof (CArray_));                                          \
-		ark_iterator (Type_) ___iterator__ = {                                                                         \
-			.begin	 = ___begin__,                                                                                     \
-			.end	 = ___end__,                                                                                       \
-			.current = ___begin__,                                                                                     \
+		$static_assert ($typematch (Typename, (*(CArray))));                                                           \
+		auto ___begin__						  = (CArray);                                                              \
+		auto ___end__						  = ((CArray) + countof (CArray));                                         \
+		ark_iterator (Typename) ___iterator__ = {                                                                      \
+			._begin	  = ___begin__,                                                                                    \
+			._end	  = ___end__,                                                                                      \
+			._current = ___begin__,                                                                                    \
 		};                                                                                                             \
 		___iterator__;                                                                                                 \
 	})
 
-#define ark_make_iterator_3(Type_, Begin_, End_)                                                                       \
+#define __ark_make_iterator_3(Typename, Begin, End)                                                                    \
 	({                                                                                                                 \
-		$static_assert ($typematch (Type_, (*(Begin_))));                                                              \
-		(ark_iterator (Type_)) {                                                                                       \
-			.begin	 = Begin_,                                                                                         \
-			.end	 = End_,                                                                                           \
-			.current = Begin_,                                                                                         \
+		$static_assert ($typematch (Typename, (*(Begin))));                                                            \
+		(ark_iterator (Typename)) {                                                                                    \
+			._begin	  = Begin,                                                                                         \
+			._end	  = End,                                                                                           \
+			._current = Begin,                                                                                         \
 		};                                                                                                             \
 	})
 
-#define ark_iterator_finished(It_) ((It_).current == (It_).end)
+#define ark_iterator_finished(It) ((It)._current == (It)._end)
 
-#define ark_iterate(X_, It_) for (auto(X_) = (It_).begin; X_ != (It_).end; ++(X_))
+#define ark_iterate(X, It) for (auto(X) = (It)._begin; X != (It)._end; ++(X))
 
-#define ark_iterator_next(It_)                                                                                         \
+#define ark_iterator_next(It)                                                                                          \
 	({                                                                                                                 \
-		((It_).current < (It_).end) ? ++(It_).current : ({                                                             \
-			(It_).current = (It_).begin;                                                                               \
-			(It_).begin;                                                                                               \
+		((It)._current < (It)._end) ? ++(It)._current : ({                                                             \
+			(It)._current = (It)._begin;                                                                               \
+			(It)._begin;                                                                                               \
 		});                                                                                                            \
 	})
 
 
-#define ark_iterator_all(It_, X_, Condition_)                                                                          \
+#define ark_iterator_all(It, X, Condition)                                                                             \
 	({                                                                                                                 \
-		bool ___result__ = true;                                                                                       \
-		ark_iterate ((X_), (It_)) {                                                                                    \
-			if (!(Condition_)) ___result__ = false;                                                                    \
+		bool __result_ = true;                                                                                         \
+		ark_iterate ((X), (It)) {                                                                                      \
+			if (!(Condition)) __result_ = false;                                                                       \
 		}                                                                                                              \
-		___result__;                                                                                                   \
+		__result_;                                                                                                     \
 	})
 
-#define ark_iterator_any(It_, X_, Condition_)                                                                          \
+#define ark_iterator_any(It, X, Condition)                                                                             \
 	({                                                                                                                 \
-		bool ___result__ = false;                                                                                      \
-		ark_iterate ((X_), (It_)) {                                                                                    \
-			if (Condition_) ___result__ = true;                                                                        \
+		bool __result_ = false;                                                                                        \
+		ark_iterate ((X), (It)) {                                                                                      \
+			if (Condition) __result_ = true;                                                                           \
 		}                                                                                                              \
-		___result__;                                                                                                   \
+		__result_;                                                                                                     \
 	})
+
+/*
+ * Cycle through N times.
+ */
+#define ark_iterator_cycle(X, It, N_)                                                                                  \
+	typeof_unqual (N_) ark_iterator_counter_##X##_##N_ = 0;                                                            \
+	for (auto(X) = (It)._begin; ark_iterator_counter_##X##_##N_ < (N_);                                                \
+		 (X)	 = ark_iterator_next (It), ++ark_iterator_counter_##X##_##N_)
+
 
 #define ark_iterator_chain(...) ark_pp_concat (ark_iterator_chain_, ark_pp_nargs (__VA_ARGS__)) (__VA_ARGS__)
 
-#define ark_iterator_chain_3(X_, It1_, It2_)                                                                           \
-	$static_assert ($typematch ((It1_), (It2_)), "iterators must have the same type");                                 \
-	for (int _chain_state_##X_ = 0; _chain_state_##X_ < 2; ++_chain_state_##X_)                                        \
-		for (auto X_		= (_chain_state_##X_ == 0) ? (It1_).begin : (It2_).begin,                                  \
-				  _end_##X_ = (_chain_state_##X_ == 0) ? (It1_).end : (It2_).end;                                      \
-			 X_ != _end_##X_;                                                                                          \
-			 ++X_)
+#define ark_iterator_chain_3(X, It1, It2)                                                                              \
+	$static_assert ($typematch ((It1), (It2)), "iterators must have the same type");                                   \
+	for (int __chain_state_##X = 0; __chain_state_##X < 2; ++__chain_state_##X)                                        \
+		for (auto X		   = (__chain_state_##X == 0) ? (It1)._begin : (It2)._begin,                                   \
+				  _end_##X = (__chain_state_##X == 0) ? (It1)._end : (It2)._end;                                       \
+			 X != _end_##X;                                                                                            \
+			 ++X)
 
-#define ark_iterator_chain_4(X_, It1_, It2_, It3_)                                                                     \
-	$static_assert ($typematch ((It1_), (It2_)) && $typematch ((It2_), (It3_)), "iterators must have the same type");  \
-	for (int _chain_state_##X_ = 0; _chain_state_##X_ < 3; ++_chain_state_##X_)                                        \
-		for (auto X_		= (_chain_state_##X_ == 0)	 ? (It1_).begin                                                \
-							  : (_chain_state_##X_ == 1) ? (It2_).begin                                                \
-														 : (It3_).begin,                                               \
-				  _end_##X_ = (_chain_state_##X_ == 0)	 ? (It1_).end                                                  \
-							  : (_chain_state_##X_ == 1) ? (It2_).end                                                  \
-														 : (It3_).end;                                                 \
-			 X_ != _end_##X_;                                                                                          \
-			 ++X_)
+#define ark_iterator_chain_4(X, It1, It2, It3)                                                                         \
+	$static_assert ($typematch ((It1), (It2)) && $typematch ((It2), (It3)), "iterators must have the same type");      \
+	for (int __chain_state_##X = 0; __chain_state_##X < 3; ++__chain_state_##X)                                        \
+		for (auto X		   = (__chain_state_##X == 0)	? (It1)._begin                                                 \
+							 : (__chain_state_##X == 1) ? (It2)._begin                                                 \
+														: (It3)._begin,                                                \
+				  _end_##X = (__chain_state_##X == 0)	? (It1)._end                                                   \
+							 : (__chain_state_##X == 1) ? (It2)._end                                                   \
+														: (It3)._end;                                                  \
+			 X != _end_##X;                                                                                            \
+			 ++X)
 
-#define ark_iterator_chain_5(X_, It1_, It2_, It3_, It4_)                                                               \
+#define ark_iterator_chain_5(X, It1, It2, It3, It4)                                                                    \
 	$static_assert (                                                                                                   \
-		$typematch ((It1_), (It2_)) && $typematch ((It2_), (It3_)) && $typematch ((It3_), (It4_)),                     \
+		$typematch ((It1), (It2)) && $typematch ((It2), (It3)) && $typematch ((It3), (It4)),                           \
 		"Iterators type do not match"                                                                                  \
 	);                                                                                                                 \
-	for (int _chain_state_##X_ = 0; _chain_state_##X_ < 4; ++_chain_state_##X_)                                        \
-		for (auto X_		= (_chain_state_##X_ == 0)	 ? (It1_).begin                                                \
-							  : (_chain_state_##X_ == 1) ? (It2_).begin                                                \
-							  : (_chain_state_##X_ == 2) ? (It3_).begin                                                \
-														 : (It4_).begin,                                               \
-				  _end_##X_ = (_chain_state_##X_ == 0)	 ? (It1_).end                                                  \
-							  : (_chain_state_##X_ == 1) ? (It2_).end                                                  \
-							  : (_chain_state_##X_ == 2) ? (It3_).end                                                  \
-														 : (It4_).end;                                                 \
-			 X_ != _end_##X_;                                                                                          \
-			 ++X_)
+	for (int __chain_state_##X = 0; __chain_state_##X < 4; ++__chain_state_##X)                                        \
+		for (auto X		   = (__chain_state_##X == 0)	? (It1)._begin                                                 \
+							 : (__chain_state_##X == 1) ? (It2)._begin                                                 \
+							 : (__chain_state_##X == 2) ? (It3)._begin                                                 \
+														: (It4)._begin,                                                \
+				  _end_##X = (__chain_state_##X == 0)	? (It1)._end                                                   \
+							 : (__chain_state_##X == 1) ? (It2)._end                                                   \
+							 : (__chain_state_##X == 2) ? (It3)._end                                                   \
+														: (It4)._end;                                                  \
+			 X != _end_##X;                                                                                            \
+			 ++X)
 
 #define ark_iterator_zip(...) ark_pp_concat (ark_iterator_zip_, ark_pp_nargs (__VA_ARGS__)) (__VA_ARGS__)
 
-#define ark_iterator_zip_3(X_, It1_, It2_)                                                                             \
+#define ark_iterator_zip_3(X, It1, It2)                                                                                \
 	for (                                                                                                              \
 		struct {                                                                                                       \
-			typeof ((It1_).begin) it1;                                                                                 \
-			typeof ((It2_).begin) it2;                                                                                 \
-		}(X_) = (typeof (X_)) {.it1 = (It1_).begin, .it2 = (It2_).begin};                                              \
-		(X_).it1 != (It1_).end && (X_).it2 != (It2_).end;                                                              \
-		++(X_).it1, ++(X_).it2)
+			typeof ((It1)._begin) it1;                                                                                 \
+			typeof ((It2)._begin) it2;                                                                                 \
+		}(X) = (typeof (X)) {.it1 = (It1)._begin, .it2 = (It2)._begin};                                                \
+		(X).it1 != (It1)._end && (X).it2 != (It2)._end;                                                                \
+		++(X).it1, ++(X).it2)
 
-#define ark_iterator_zip_4(X_, It1_, It2_, It3_)                                                                       \
+#define ark_iterator_zip_4(X, It1, It2, It3)                                                                           \
 	for (                                                                                                              \
 		struct {                                                                                                       \
-			typeof ((It1_).begin) it1;                                                                                 \
-			typeof ((It2_).begin) it2;                                                                                 \
-			typeof ((It3_).begin) it3;                                                                                 \
-		}(X_) = (typeof (X_)) {.it1 = (It1_).begin, .it2 = (It2_).begin, .it3 = (It3_).begin};                         \
-		(X_).it1 != (It1_).end && (X_).it2 != (It2_).end && (X_).it3 != (It3_).end;                                    \
-		++(X_).it1, ++(X_).it2, ++(X_).it3)
+			typeof ((It1)._begin) it1;                                                                                 \
+			typeof ((It2)._begin) it2;                                                                                 \
+			typeof ((It3)._begin) it3;                                                                                 \
+		}(X) = (typeof (X)) {.it1 = (It1)._begin, .it2 = (It2)._begin, .it3 = (It3)._begin};                           \
+		(X).it1 != (It1)._end && (X).it2 != (It2)._end && (X).it3 != (It3)._end;                                       \
+		++(X).it1, ++(X).it2, ++(X).it3)
 
-#define ark_iterator_zip_5(X_, It1_, It2_, It3_, It4_)                                                                 \
+#define ark_iterator_zip_5(X, It1, It2, It3, It4)                                                                      \
 	for (                                                                                                              \
 		struct {                                                                                                       \
-			typeof ((It1_).begin) it1;                                                                                 \
-			typeof ((It2_).begin) it2;                                                                                 \
-			typeof ((It3_).begin) it3;                                                                                 \
-			typeof ((It4_).begin) it4;                                                                                 \
-		}(X_) = (typeof (X_)) {.it1 = (It1_).begin, .it2 = (It2_).begin, .it3 = (It3_).begin, .it4 = (It4_).begin};    \
-		(X_).it1 != (It1_).end && (X_).it2 != (It2_).end && (X_).it3 != (It3_).end && (X_).it4 != (It4_).end;          \
-		++(X_).it1, ++(X_).it2, ++(X_).it3, ++(X_).it4)
-
-/*
- * Cycle throuth elements for N iterations.
- */
-#define ark_iterator_cycle(X_, It_, N_)                                                                                \
-	typeof_unqual (N_) ark_iterator_counter_##X_##_##N_ = 0;                                                           \
-	for (auto(X_) = (It_).begin; ark_iterator_counter_##X_##_##N_ < (N_);                                              \
-		 (X_)	  = ark_iterator_next (It_), ++ark_iterator_counter_##X_##_##N_)
+			typeof ((It1)._begin) it1;                                                                                 \
+			typeof ((It2)._begin) it2;                                                                                 \
+			typeof ((It3)._begin) it3;                                                                                 \
+			typeof ((It4)._begin) it4;                                                                                 \
+		}(X) = (typeof (X)) {.it1 = (It1)._begin, .it2 = (It2)._begin, .it3 = (It3)._begin, .it4 = (It4)._begin};      \
+		(X).it1 != (It1)._end && (X).it2 != (It2)._end && (X).it3 != (It3)._end && (X).it4 != (It4)._end;              \
+		++(X).it1, ++(X).it2, ++(X).it3, ++(X).it4)
 
 ARK_END
 

@@ -13,7 +13,7 @@ ARK_BEGIN
 	ark_node_t (Type) {                                                                                                \
 		ark_class_next_member (ark_node_t (Type)*, _next);                                                             \
 		ark_class_prev_member (ark_node_t (Type)*, _prev);                                                             \
-		ark_class_value_member (Type, _data);                                                                          \
+		ark_class_payload_member (Type, _payload);                                                                     \
 	}
 
 #define ark_llist_def(Type)                                                                                            \
@@ -32,11 +32,11 @@ typedef ark_llist_node_def (u0_p) ark_llist_node;
 typedef ark_llist_def (u0_p) ark_llist;
 
 #define ark_llist_node_t(LList)	   typeof (*(LList)->_head)
-#define ark_llist_data_t(LList)	   typeof ((LList)->_head->_data)
+#define ark_llist_data_t(LList)	   typeof ((LList)->_head->_payload)
 #define ark_llist_sizeof(LList)	   sizeof (*(LList)->_head)
 #define ark_llist_alignof(LList)   alignof (*(LList)->_head)
-#define ark_llist_data_szof(LList) sizeof (*(LList)->_head->_data)
-#define ark_llist_data_alof(LList) alignof (*(LList)->_head->_data)
+#define ark_llist_data_szof(LList) sizeof (*(LList)->_head->_payload)
+#define ark_llist_data_alof(LList) alignof (*(LList)->_head->_payload)
 
 #define ark_make_llist(...) ark_pp_concat (ark_make_llist_, ark_pp_nargs (__VA_ARGS__)) (__VA_ARGS__)
 
@@ -59,7 +59,7 @@ typedef ark_llist_def (u0_p) ark_llist;
 #define ark_destroy_llist_1(LList)                                                                                     \
 	do {                                                                                                               \
 		if ((LList)._allocator._vptr->_dealloc) {                                                                      \
-			$ll_for (__node_, (LList)._head) {                                                                         \
+			$llfor (__node_, (LList)._head) {                                                                          \
 				ark_report_deallocation ((u0*)__node_);                                                                \
 				(LList)._allocator._vptr->_dealloc ((LList)._allocator._ctx, (u0*)__node_);                            \
 			}                                                                                                          \
@@ -69,7 +69,7 @@ typedef ark_llist_def (u0_p) ark_llist;
 #define ark_destroy_llist_2(LList, NodeDestructor)                                                                     \
 	do {                                                                                                               \
 		if ((LList)._allocator._vptr->_dealloc) {                                                                      \
-			$ll_for (__node_, (LList)._head) {                                                                         \
+			$llfor (__node_, (LList)._head) {                                                                          \
 				ark_report_deallocation ((u0*)__node_);                                                                \
 				NodeDestructor (__node_);                                                                              \
 				(LList)._allocator._vptr->_dealloc ((LList)._allocator._ctx, (u0*)__node_);                            \
@@ -92,8 +92,8 @@ typedef ark_llist_def (u0_p) ark_llist;
 		ark_llist_node_t (LL)* N = ark_allocator_talloc (LL->_allocator, N);                                           \
 		$likely (N) {                                                                                                  \
 			*N = (typeof (*N)) {                                                                                       \
-				._prev = LL->_tail,                                                                                    \
-				._data = (ark_llist_data_t (LL))__VA_ARGS__,                                                           \
+				._prev	  = LL->_tail,                                                                                 \
+				._payload = (ark_llist_data_t (LL))__VA_ARGS__,                                                        \
 			};                                                                                                         \
 			$likely (N->_prev) {                                                                                       \
 				LL->_tail		= N;                                                                                   \
@@ -122,8 +122,8 @@ typedef ark_llist_def (u0_p) ark_llist;
 		ark_llist_node_t (LL)* N = ark_allocator_talloc (LL->_allocator, N);                                           \
 		$likely (N) {                                                                                                  \
 			*N = (typeof (*N)) {                                                                                       \
-				._next = LL->_head,                                                                                    \
-				._data = (ark_llist_data_t (LL))__VA_ARGS__,                                                           \
+				._next	  = LL->_head,                                                                                 \
+				._payload = (ark_llist_data_t (LL))__VA_ARGS__,                                                        \
 			};                                                                                                         \
 			$likely (N->_next) {                                                                                       \
 				LL->_head = N;                                                                                         \
@@ -157,14 +157,14 @@ typedef ark_llist_def (u0_p) ark_llist;
 		bool S					 = false;                                                                              \
 		ark_llist_node_t (LL)* N = nullptr;                                                                            \
 		$likely (ark_llist_insert_fn (                                                                                 \
-					 ark_reinterpret_cast (ark_llist*, LL),                                                            \
-					 ark_reinterpret_cast (ark_llist_node**, &N),                                                      \
+					 ark_bit_cast (ark_llist*, LL),                                                                    \
+					 ark_bit_cast (ark_llist_node**, &N),                                                              \
 					 P,                                                                                                \
 					 ark_llist_sizeof (LL),                                                                            \
 					 ark_llist_alignof (LL)                                                                            \
 				 )) {                                                                                                  \
-			N->_data = (ark_llist_data_t (LL))__VA_ARGS__;                                                             \
-			S		 = true;                                                                                           \
+			N->_payload = (ark_llist_data_t (LL))__VA_ARGS__;                                                          \
+			S			= true;                                                                                        \
 		}                                                                                                              \
 		S;                                                                                                             \
 	}) ARKLIB_PRAGMA_POP
@@ -260,14 +260,20 @@ typedef ark_llist_def (u0_p) ark_llist;
 	})
 
 #define ark_llist_get_node(LList, Pos)                                                                                 \
-	__ark_llist_get_node_ (ark_pp_unique_id (__llist_), ark_pp_unique_id (__node_), (LList), (Pos))
+	__ark_llist_get_node_ (                                                                                            \
+		ark_pp_unique_id (__llist_), ark_pp_unique_id (__pos_), ark_pp_unique_id (__node_), (LList), (Pos)             \
+	)
 
-#define __ark_llist_get_node_(LL, N, LList, Pos)                                                                       \
+#define __ark_llist_get_node_(LL, P, N, LList, Pos)                                                                    \
 	({                                                                                                                 \
-		auto LL = &LList;                                                                                              \
-		auto N	= LL->_head;                                                                                           \
-		for (sz i = 1; i <= Pos && N; ++i) {                                                                           \
-			N = N->_next;                                                                                              \
+		auto LL					 = &LList;                                                                             \
+		ark_llist_node_t (LL)* N = nullptr;                                                                            \
+		sz P					 = Pos;                                                                                \
+		if (Pos < LL->_len) {                                                                                          \
+			N = LL->_head;                                                                                             \
+			for (sz i = 1; i <= P && N; ++i) {                                                                         \
+				N = N->_next;                                                                                          \
+			}                                                                                                          \
 		}                                                                                                              \
 		N;                                                                                                             \
 	})

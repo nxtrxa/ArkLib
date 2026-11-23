@@ -1,3 +1,5 @@
+#import "allocators/async/arkasync_arena.h"
+
 #import <fcntl.h>
 #import <pthread.h>
 #import <stdint.h>
@@ -7,7 +9,6 @@
 #import <sys/types.h>
 #import <unistd.h>
 
-#import "allocators/async/arkasync_arena.h"
 #import "collections/arkarray.h"
 #import "collections/arkiterator.h"
 #import "core/arkthread.h"
@@ -105,7 +106,7 @@ ARKINTERNAL u0 init_huge_page_sz (u0) {
 		int fd = open ("/sys/kernel/mm/transparent_hugepage/hpage_pmd_size", O_RDONLY | O_CLOEXEC);
 		if (fd >= 0) {
 			ark_class_array (char, 32, buff);
-			ssz n = read (fd, buff->_data, buff->_size - 1);
+			sz n = read (fd, buff->_data, buff->_size - 1);
 			close (fd);
 			if (n > 0) {
 				buff->_data[n] = '\0';
@@ -413,7 +414,7 @@ u0 ark_reset_async_arena (ark_async_arena* __noalias__ arena_) {
 
 	sz page_sz = page_size ();
 
-	$ll_for (r, arena_->_head) {
+	$llfor (r, arena_->_head) {
 		state_t old	 = atomic_load_explicit (&r->_state, memory_order_relaxed);
 		u24		gen	 = unpack_gen (old);
 		u40		used = unpack_used (old);
@@ -482,7 +483,7 @@ ARKEXPORT u0 ark_async_arena_temp_end (ark_temp_async_arena* __noalias__ temp_) 
 	}
 
 	/* Subsequent regions: zero everything, bump gen. */
-	$ll_for (r, region->_next) {
+	$llfor (r, region->_next) {
 		state_t old	 = atomic_load_explicit (&r->_state, memory_order_relaxed);
 		u24		gen	 = unpack_gen (old);
 		u40		used = unpack_used (old);

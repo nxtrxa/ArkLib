@@ -39,6 +39,7 @@ enum {
 };
 
 /* Trait Evaluation Predicates */
+#define $typeswitch		   _Generic
 #define $typematch(T_, U_) ARK_TYPES_COMPATIBLE_P (typeof_unqual (T_), typeof_unqual (U_))
 #define $typeclass(Type_)  ARK_CLASSIFY_TYPE (Type_)
 

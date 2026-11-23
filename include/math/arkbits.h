@@ -4,6 +4,7 @@
 #import "__stddef_max_align_t.h"
 
 #ifdef ARK_NAMESPACE
+	#define MATH_MAX_ALIGN		 ARK_MATH_MAX_ALIGN
 	#define math_min			 ark_math_min
 	#define math_max			 ark_math_max
 	#define math_is_pow2		 ark_math_is_pow2
@@ -11,7 +12,9 @@
 	#define math_align_down_pow2 ark_math_align_down_pow2
 	#define math_align_up		 ark_math_align_up
 	#define math_align_down		 ark_math_align_down
+	#define math_mod			 ark_math_mod
 #elif defined(ARK_MATH_NAMESPACE)
+	#define MAX_ALIGN		ARK_MATH_MAX_ALIGN
 	#define min				ark_math_min
 	#define max				ark_math_max
 	#define is_pow2			ark_math_is_pow2
@@ -19,11 +22,25 @@
 	#define align_down_pow2 ark_math_align_down_pow2
 	#define align_up		ark_math_align_up
 	#define align_down		ark_math_align_down
+	#define mod				ark_math_mod
 #endif
 
+static constexpr auto ARK_MATH_MAX_ALIGN = alignof (max_align_t);
+
 /* Min / Max Macros */
-#define ark_math_min(A_, B_) (((A_) < (B_)) ? (A_) : (B_))
-#define ark_math_max(A_, B_) (((A_) > (B_)) ? (A_) : (B_))
+#define ark_math_min(X, Y)                                                                                             \
+	({                                                                                                                 \
+		auto __x_ = (X);                                                                                               \
+		auto __y_ = (Y);                                                                                               \
+		(__x_ < __y_) ? __x_ : __y_;                                                                                   \
+	})
+
+#define ark_math_max(X, Y)                                                                                             \
+	({                                                                                                                 \
+		auto __x_ = (X);                                                                                               \
+		auto __y_ = (Y);                                                                                               \
+		(__x_ > __y_) ? __x_ : __y_;                                                                                   \
+	})
 
 /* Alignment and Power of Two Math */
 #define ark_math_is_pow2(X_) !(((X_) & (X_ - 1)))
@@ -36,6 +53,18 @@
 
 #define ark_math_align_down(N_, Align_) ((N_) & ~((Align_) - 1))
 
-static constexpr auto ARK_MATH_MAX_ALIGN = alignof (max_align_t);
+#define ark_math_mod(...) ark_pp_concat (ark_math_mod_, ark_pp_nargs (__VA_ARGS__)) (__VA_ARGS__)
+
+#define ark_math_mod_1(X)                                                                                              \
+	({                                                                                                                 \
+		auto __x_ = (X);                                                                                               \
+		(__x_ > 0) ? (__x_) : (-(__x_));                                                                               \
+	})
+
+#define ark_math_mod_2(Type, X)                                                                                        \
+	({                                                                                                                 \
+		auto __x_ = (X);                                                                                               \
+		(__x_ > 0) ? (Type)(__x_) : (Type)(-(__x_));                                                                   \
+	})
 
 #endif /* ARKLIB_MATH_BITS_H_ */

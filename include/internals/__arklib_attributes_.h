@@ -248,6 +248,14 @@
 	#endif
 #endif
 
+#ifndef __decl_selectany__
+	#if ARKLIB_HAS_ATTRIBUTE(__selectany__)
+		#define __decl_selectany__ __attribute__ ((__selectany__))
+	#else
+		#define __decl_selectany__
+	#endif
+#endif
+
 /*
  * Symbol visibility modifiers
  *
@@ -377,9 +385,9 @@
 
 #ifndef __attr_enable_if__
 	#if ARKLIB_HAS_ATTRIBUTE(__enable_if__)
-		#define __attr_enable_if__(cond, msg) __attribute__ ((__enable_if__ (cond, msg)))
+		#define __attr_enable_if__(Cond, ...) __attribute__ ((__enable_if__ (Cond, ""__VA_ARGS__)))
 	#else
-		#define __attr_enable_if__(cond, msg)
+		#define __attr_enable_if__(Cond, ...)
 	#endif
 #endif
 

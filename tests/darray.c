@@ -1,53 +1,64 @@
-#include <argz.h>
+#import <stddefer.h>
 
-#define ARK_NAMESPACE
 #import "arklib.h"
 
 ARK_BEGIN
 
+#define defer _Defer
+
 int main () {
-	darray (u32) da = make_darray (u32, 0).unwrap;
+	ark_darray (ark_string_view) svs = ark_make_darray (ark_string_view).unwrap;
+	ark_darray (i32) ints			 = ark_make_darray (i32).unwrap;
 
-	ark_darray_reserve (da, 32);
-
-	u32* slot = $catch (darray_push_back (da, 1), e, printf ("fault: %s", e.to_str)); // slot points to last element
-
-	darray_push_back (da, 1);
-	darray_static_push_back (da, 2);
-
-	printf ("%p - %i\n", (u0*)slot, *slot);
-
-	// slot points to the first element in list (`1` here)
-	u32* slot_2 = $catch (darray_vpush_back (da, 2, 3, 4, 5, 6, 7, 8, 9), e, printf ("fault: %s", e.to_str));
-
-	printf ("%p - %i\n", (u0*)slot_2, *slot_2);
-
-	u32* slot_3 = $catch (darray_push_back (da, 7), e, panic_on_fault (e)); // slot points to last element
-
-	u32* slot_4 = $catch (darray_vpush_back (da, 2, 3, 4, 5, 6, 7, 8, 9), e, panic_on_fault (e));
-
-	// u32* p = alloca (16);
-	// ark_darray_append (da, p, 16);
-
-	printf (
-		"capacity: %zu\nsize: %zu\nheader size: %zu\nelement size: "
-		"%zu\nalignment: %zu\n",
-		da->_capacity,
-		da->_size,
-		sizeof (*(da)),
-		sizeof ((da)->_data[0]),
-		alignof (da)
-	);
-
-
-	int a[] = {1, 2, 3, 4};
-	int b[] = {1, 2, 3, 4};
-
-	$foreach (i, a) {
-		$foreach (e, b) {
-			printf ("%i %i", *e, *i);
-		}
+	defer {
+		ark_dump_struct (svs);
+		ark_dump_struct (ints);
+		ark_destroy_darray (svs);
+		ark_destroy_darray (ints);
 	}
 
-	ark_destroy_darray (da);
+	$catch_fault (ark_darray_static_push_back (svs, ark_make_string_view ("0 - S T R I N G")), f) {
+		printf ("%s\n", f->_to_str);
+	}
+	$catch_fault (ark_darray_static_push_back (svs, ark_make_string_view ("1 - S T R I N G")), f) {
+		printf ("%s\n", f->_to_str);
+	}
+	$catch_fault (ark_darray_static_push_back (svs, ark_make_string_view ("2 - S T R I N G")), f) {
+		printf ("%s\n", f->_to_str);
+	}
+	$catch_fault (ark_darray_static_push_back (svs, ark_make_string_view ("3 - S T R I N G")), f) {
+		printf ("%s\n", f->_to_str);
+	}
+
+	$catch_fault (ark_darray_static_push_back (svs, ark_make_string_view ("4 - S T R I N G")), f) {
+		printf ("%s\n", f->_to_str);
+	}
+
+
+	$catch_fault (ark_darray_static_push_back (ints, 0), f) {
+		printf ("%s\n", f->_to_str);
+	}
+	$catch_fault (ark_darray_static_push_back (ints, 1), f) {
+		printf ("%s\n", f->_to_str);
+	}
+	$catch_fault (ark_darray_static_push_back (ints, 2), f) {
+		printf ("%s\n", f->_to_str);
+	}
+	$catch_fault (ark_darray_static_push_back (ints, 3), f) {
+		printf ("%s\n", f->_to_str);
+	}
+
+	$catch_fault (ark_darray_static_push_back (ints, 4), f) {
+		printf ("%s\n", f->_to_str);
+	}
+
+	ark_iterator (ark_string_view) svs_it = ark_darray_iterator (ark_string_view, svs);
+	ark_iterator (i32) ints_it			  = ark_darray_iterator (i32, ints);
+
+	ark_iterator_zip (x, svs_it, ints_it) {
+		printf (ark_strfmt " : %d\n", ark_strarg (*x.it1), *x.it2);
+	}
+
+
+	return 0;
 }

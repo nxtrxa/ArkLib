@@ -6,7 +6,6 @@
 #import <assert.h>
 #import <stdalign.h>
 #import <stdarg.h>
-#import <stdbool.h>
 #import <stdcountof.h>
 #import <stddefer.h>
 #import <stdlib.h>
@@ -19,7 +18,7 @@
 #import "__arklib_diag_report_.h"
 #import "__arklib_expect_.h"
 #import "__arklib_features_.h"
-#import "__arklib_pputils_.h"
+#import "__arklib_ppmanip_.h"
 #import "__arklib_sanitizer_.h"
 #import "__arklib_type_reflection_.h"
 #import "__arklib_type_traits_.h"
@@ -31,7 +30,7 @@ ARK_BEGIN
 
 #ifdef ARK_NAMESPACE
 	/**
-	 *  @signature  ARK_BEGIN
+	 *  @name  ARK_BEGIN
 	 *  @kind  macro
 	 *  @brief opens the library scope: pushes the diagnostic state, silences the GNU/CLANG
 	 *         extension warnings used by arklib and opens the extern "C" block (C++ only).
@@ -40,7 +39,7 @@ ARK_BEGIN
 	#define BEGIN ARK_BEGIN
 
 	/**
-	 *  @signature  ARK_END
+	 *  @name  ARK_END
 	 *  @kind  macro
 	 *  @brief closes the library scope opened by ARK_BEGIN: closes the extern "C" block
 	 *         (C++ only) and restores the diagnostic state.
@@ -48,36 +47,34 @@ ARK_BEGIN
 	#define END ARK_END
 
 	/**
-	 *  @signature  ark_atomic (TYPE)
+	 *  @name  ark_atomic (TYPE)
 	 *  @kind  macro (C), function-macro (C++)
 	 *  @brief declares an atomic variable.
 	 *
 	 *  @param TYPE : type to be declared as atomic
 	 *
-	 *  @notes:
-	 *      If C expands to _Atomic.
-	 *      If C++ to std::atomic<TYPE>
+	 *  @notes: If C expands to _Atomic.
+	 *          If C++ to std::atomic<TYPE>
 	 *
 	 **/
 	#define atomic ark_atomic
 
 	/**
-	 *  @signature  ark_raii (TYPE)
+	 *  @name  ark_raii
 	 *  @kind  function-macro
-	 *  @brief add RAII like functionalary
-	 *
+	 *  @brief call, at scope end, a cleanup function. Using __attribute__((__cleanup__(cleanup_func))).
+
 	 *  @param TYPE : typedef(ed) struct type
 	 *
-	 *  @notes:
-	 *      uses __attribute__((__cleanup__(cleanup_func))). `cleanup_func` is the result
-	 *      of the concatenation of TYPE + _cleanup. Therefore to use this macro TYPE must
-	 *      have a TYPE_cleanup function implementation.
-
+	 *  @notes: `cleanup_func` is the result
+	 *          of the concatenation of TYPE + _cleanup. Therefore to use this macro TYPE must
+	 *          have a TYPE_cleanup function implementation.
+	 *
 	 **/
 	#define raii ark_raii
 
 	/**
-	 *  @signature  ark_reinterpret_cast
+	 *  @name  ark_bit_cast
 	 *  @kind  function-macro
 	 *  @brief wrapper for __builtin_bit_cast, a safe alternative to *(TYPE*)&(EXPR)
 	 *
@@ -86,22 +83,22 @@ ARK_BEGIN
 	 *
 	 *  @return expression of type TYPE
 	 **/
-	#define reinterpret_cast ark_reinterpret_cast
+	#define bit_cast ark_bit_cast
 
 	/**
-	 *  @signature  ark_get_member
+	 *  @name  ark_get_member
 	 *  @kind  function-macro
 	 *  @brief return a pointer to MEMBER. Useful when dealing with opaque pointers.
 	 *
 	 *  @param STRUCT      : struct type which has member MEMBER
 	 *  @param OBJ_PTR     : opaque poiter of object of type STRUCT
 	 *  @param MEMBER_TYPE : type of MEMBER
-	 *  @param MEMBER      : target struct member signature
+	 *  @param MEMBER      : target struct member name
 	 **/
 	#define get_member ark_get_member
 
 	/**
-	 *  @signature  ark_exchange
+	 *  @name  ark_exchange
 	 *  @kind  function-macro
 	 *  @brief return old value of PTR and set it to NEW_VALUE.
 	 *
@@ -113,7 +110,7 @@ ARK_BEGIN
 	#define exchange ark_exchange
 
 	/**
-	 *  @signature ark_move
+	 *  @name ark_move
 	 *  @kind function-macro
 	 *  @brief take the value of PTR and leave it zerod.
 	 *
@@ -124,7 +121,7 @@ ARK_BEGIN
 	#define move ark_move
 
 	/**
-	 *  @signature  ark_unused
+	 *  @name  ark_unused
 	 *  @kind  function
 	 *  @brief suppress no used variable warnings
 	 *
@@ -135,7 +132,7 @@ ARK_BEGIN
 	/* ---- aliases: __arklib_crt_.h ---- */
 
 	/**
-	 *  @signature  ARK_MALLOC
+	 *  @name  ARK_MALLOC
 	 *  @kind  macro
 	 *  @overridable
 	 *  @brief wrapper for __builtin_malloc if avaible, otherwise to libc `malloc`.
@@ -143,7 +140,7 @@ ARK_BEGIN
 	#define MALLOC ARK_MALLOC
 
 	/**
-	 *  @signature  ARK_ALIGNED_ALLOC
+	 *  @name  ARK_ALIGNED_ALLOC
 	 *  @kind  macro
 	 *  @overridable
 	 *  @brief wrapper for libc `aligned_alloc`.
@@ -151,7 +148,7 @@ ARK_BEGIN
 	#define ALIGNED_ALLOC ARK_ALIGNED_ALLOC
 
 	/**
-	 *  @signature  ARK_CALLOC
+	 *  @name  ARK_CALLOC
 	 *  @kind  macro
 	 *  @overridable
 	 *  @brief wrapper for __builtin_calloc if avaible, otherwise to libc `calloc`.
@@ -159,7 +156,7 @@ ARK_BEGIN
 	#define CALLOC ARK_CALLOC
 
 	/**
-	 *  @signature  ARK_FREE
+	 *  @name  ARK_FREE
 	 *  @kind  macro
 	 *  @overridable
 	 *  @brief wrapper for __builtin_free if avaible, otherwise to libc `free`
@@ -167,7 +164,7 @@ ARK_BEGIN
 	#define FREE ARK_FREE
 
 	/**
-	 *  @signature  ARK_REALLOC
+	 *  @name  ARK_REALLOC
 	 *  @kind  macro
 	 *  @overridable
 	 *  @brief wrapper for __builtin_realloc if avaible, otherwise to libc `realloc`
@@ -175,7 +172,7 @@ ARK_BEGIN
 	#define REALLOC ARK_REALLOC
 
 	/**
-	 *  @signature  ARK_MEMSET
+	 *  @name  ARK_MEMSET
 	 *  @kind  macro
 	 *  @overridable
 	 *  @brief wrapper for __builtin_memset if avaible, otherwise to libc `memset`
@@ -183,7 +180,7 @@ ARK_BEGIN
 	#define MEMSET ARK_MEMSET
 
 	/**
-	 *  @signature  ARK_MEMCPY
+	 *  @name  ARK_MEMCPY
 	 *  @kind  macro
 	 *  @overridable
 	 *  @brief wrapper for __builtin_memcpy if avaible, otherwise to libc `memcpy`
@@ -191,7 +188,7 @@ ARK_BEGIN
 	#define MEMCPY ARK_MEMCPY
 
 	/**
-	 *  @signature  ARK_MEMMOVE
+	 *  @name  ARK_MEMMOVE
 	 *  @kind  macro
 	 *  @overridable
 	 *  @brief wrapper for __builtin_memmove if avaible, otherwise to libc `memmove`         Expands to the builtin when
@@ -199,7 +196,7 @@ ARK_BEGIN
 	#define MEMMOVE ARK_MEMMOVE
 
 	/**
-	 *  @signature  ARK_MEMCMP
+	 *  @name  ARK_MEMCMP
 	 *  @kind  macro
 	 *  @overridable
 	 *  @brief wrapper for __builtin_memcmp if avaible, otherwise to libc `memcmp`
@@ -207,7 +204,7 @@ ARK_BEGIN
 	#define MEMCMP ARK_MEMCMP
 
 	/**
-	 *  @signature  ARK_MEMCHR
+	 *  @name  ARK_MEMCHR
 	 *  @kind  macro
 	 *  @overridable
 	 *  @brief wrapper for __builtin_memchr if avaible, otherwise to libc `memchr`
@@ -215,7 +212,7 @@ ARK_BEGIN
 	#define MEMCHR ARK_MEMCHR
 
 	/**
-	 *  @signature  ARK_STRLEN
+	 *  @name  ARK_STRLEN
 	 *  @kind  macro
 	 *  @overridable
 	 *  @brief wrapper for __builtin_strlen if avaible, otherwise to libc `strlen`
@@ -223,7 +220,7 @@ ARK_BEGIN
 	#define STRLEN ARK_STRLEN
 
 	/**
-	 *  @signature  ARK_STRCMP
+	 *  @name  ARK_STRCMP
 	 *  @kind  macro
 	 *  @overridable
 	 *  @brief wrapper for __builtin_strcmp if avaible, otherwise to libc `strcmp`
@@ -231,7 +228,7 @@ ARK_BEGIN
 	#define STRCMP ARK_STRCMP
 
 	/**
-	 *  @signature  ARK_STRNCMP
+	 *  @name  ARK_STRNCMP
 	 *  @kind  macro
 	 *  @overridable
 	 *  @brief wrapper for __builtin_strncmp if avaible, otherwise to libc `strncmp`
@@ -239,7 +236,7 @@ ARK_BEGIN
 	#define STRNCMP ARK_STRNCMP
 
 	/**
-	 *  @signature  ARK_STRCHR
+	 *  @name  ARK_STRCHR
 	 *  @kind  macro
 	 *  @overridable
 	 *  @brief wrapper for __builtin_strchr if avaible, otherwise to libc `strchr`
@@ -247,7 +244,7 @@ ARK_BEGIN
 	#define STRRCHR ARK_STRRCHR
 
 	/**
-	 *  @signature  ARK_STRRCHR
+	 *  @name  ARK_STRRCHR
 	 *  @kind  macro
 	 *  @overridable
 	 *  @brief wrapper for __builtin_strrchr if avaible, otherwise to libc `strrchr`
@@ -258,7 +255,7 @@ ARK_BEGIN
 	/* ---- aliases: __arklib_type_traits_.h ---- */
 
 	/**
-	 *  @signature  ARK_CLASS
+	 *  @name  ARK_CLASS
 	 *  @kind  function-macro
 	 *  @brief declares a nominal struct type. Creates the typedefs `NAME` (struct class_NAME)
 	 *         and `NAME_p` (pointer to it), then opens the struct definition, so the body
@@ -266,50 +263,50 @@ ARK_BEGIN
 	 *
 	 *  e.g.  CLASS (Foo,) { i32 x; };
 	 *
-	 *  @param Name_ : type signature
+	 *  @param Name_ : type name
 	 *  @param ... : optional attributes, placed before the struct tag
 	 **/
 	#define CLASS ARK_CLASS
 
 	/**
-	 *  @signature  ARK_INTERNAL_CLASS
+	 *  @name  ARK_INTERNAL_CLASS
 	 *  @kind  function-macro
 	 *  @brief same as ARK_CLASS, but the type and pointer typedefs are named with
 	 *         ark_internal_symbol (Name_) so they stay out of the public namespace.
 	 *
-	 *  @param Name_ : type signature
+	 *  @param Name_ : type name
 	 *  @param ... : optional attributes, placed before the struct tag
 	 **/
 	#define INTERNAL_CLASS ARK_INTERNAL_CLASS
 
 	/**
-	 *  @signature  ARK_INTERFACE
+	 *  @name  ARK_INTERFACE
 	 *  @kind  function-macro
 	 *  @brief declares a nominal struct type used as an interface. Creates the typedef `NAME`
 	 *         (struct interface_NAME) and opens the struct definition (no pointer typedef).
 	 *
-	 *  @param Name_ : interface signature
+	 *  @param Name_ : interface name
 	 *  @param ... : optional attributes, placed before the struct tag
 	 **/
 	#define INTERFACE ARK_INTERFACE
 
 	/**
-	 *  @signature  ARK_ENUM
+	 *  @name  ARK_ENUM
 	 *  @kind  function-macro
 	 *  @brief declares a nominal enum type. Creates the typedef `NAME` (enum enum_NAME) with
 	 *         -Wpedantic suppressed (forward typedef of an enum), then opens the enum definition.
 	 *
-	 *  @param Name_ : enum signature
+	 *  @param Name_ : enum name
 	 *  @param ... : optional attributes or fixed underlying type, placed before the enum tag
 	 **/
 	#define ENUM ARK_ENUM
 
 	/**
-	 *  @signature  ARK_UNION
+	 *  @name  ARK_UNION
 	 *  @kind  function-macro
 	 *  @brief declares a nominal union type. Creates the typedef `NAME` (union union_NAME).
 	 *
-	 *  @param Name_ : union signature
+	 *  @param Name_ : union name
 	 *  @param ... : union body, e.g. { i32 i; f32 f; }
 	 **/
 	#define UNION ARK_UNION
@@ -317,7 +314,7 @@ ARK_BEGIN
 	/* ---- aliases: __arklib_diag_report_.h ---- */
 
 	/**
-	 *  @signature  ARK_INFO
+	 *  @name  ARK_INFO
 	 *  @kind  function-macro
 	 *  @brief prints an informational message with file, function and line.
 	 *         Expands to nothing when ARKLIB_ENABLED_INFO is 0.
@@ -330,7 +327,7 @@ ARK_BEGIN
 	#define INFO ARK_INFO
 
 	/**
-	 *  @signature  ARK_WARN
+	 *  @name  ARK_WARN
 	 *  @kind  function-macro
 	 *  @brief prints a warning with file, function, line and the current errno state.
 	 *         Expands to nothing when ARKLIB_ENABLED_WARNINGS is 0.
@@ -343,7 +340,7 @@ ARK_BEGIN
 	#define WARN ARK_WARN
 
 	/**
-	 *  @signature  ARK_PANIC
+	 *  @name  ARK_PANIC
 	 *  @kind  function-macro
 	 *  @brief prints a fatal error with file, function, line and the current errno state, then aborts.
 	 *         Always enabled.
@@ -356,7 +353,7 @@ ARK_BEGIN
 	#define PANIC ARK_PANIC
 
 	/**
-	 *  @signature  ark_report_allocation
+	 *  @name  ark_report_allocation
 	 *  @kind  function-macro
 	 *  @brief reports an allocation (type, pointer, size, alignment, location).
 	 *         Expands to nothing when ARKLIB_REPORT_ALLOCATIONS is 0.
@@ -370,7 +367,7 @@ ARK_BEGIN
 	#define report_allocation ark_report_allocation
 
 	/**
-	 *  @signature  ark_report_reallocation
+	 *  @name  ark_report_reallocation
 	 *  @kind  function-macro
 	 *  @brief reports a reallocation (type, old/new pointer, old/new size, alignment, location).
 	 *         Expands to nothing when ARKLIB_REPORT_ALLOCATIONS is 0.
@@ -386,7 +383,7 @@ ARK_BEGIN
 	#define report_reallocation ark_report_reallocation
 
 	/**
-	 *  @signature  ark_report_deallocation
+	 *  @name  ark_report_deallocation
 	 *  @kind  function-macro
 	 *  @brief reports a deallocation (pointer, location).
 	 *         Expands to nothing when ARKLIB_REPORT_ALLOCATIONS is 0.
@@ -399,7 +396,7 @@ ARK_BEGIN
 	/* ---- aliases: __arklib_sanitizer_.h ---- */
 
 	/**
-	 *  @signature  ark_asan_poison_mem
+	 *  @name  ark_asan_poison_mem
 	 *  @kind  function
 	 *  @brief marks a memory region as inaccessible for AddressSanitizer / MemorySanitizer.
 	 *         No-op when neither sanitizer is enabled.
@@ -410,7 +407,7 @@ ARK_BEGIN
 	#define asan_poison_mem ark_asan_poison_mem
 
 	/**
-	 *  @signature  ark_asan_unpoison_mem
+	 *  @name  ark_asan_unpoison_mem
 	 *  @kind  function
 	 *  @brief marks a memory region as accessible again for AddressSanitizer / MemorySanitizer.
 	 *         No-op when neither sanitizer is enabled.
@@ -421,7 +418,7 @@ ARK_BEGIN
 	#define asan_unpoison_mem ark_asan_unpoison_mem
 
 	/**
-	 *  @signature  ark_get_objsz
+	 *  @name  ark_get_objsz
 	 *  @kind  function-macro
 	 *  @brief returns the size of the object pointed by OBJ (via ARK_OBJECT_SIZE).
 	 *         Panics if the size cannot be determined.
@@ -434,7 +431,7 @@ ARK_BEGIN
 	#define get_objsz ark_get_objsz
 
 	/**
-	 *  @signature  ark_get_dynamic_objsz
+	 *  @name  ark_get_dynamic_objsz
 	 *  @kind  function-macro
 	 *  @brief returns the dynamic size of the object pointed by OBJ (via ARK_DYNAMIC_OBJECT_SIZE).
 	 *         Warns if the size cannot be determined.

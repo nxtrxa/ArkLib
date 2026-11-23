@@ -7,16 +7,16 @@ ARK_BEGIN
 	(Obj)->__ark_class_iterable_member_, (Obj)->__ark_class_iterable_member_ + (Obj)->__ark_class_lenght_member_
 
 int main (u0) {
-	ark_array (i32, 4) arr	 = ark_make_array (i32, 4);
-	ark_darray (i32) da		 = ark_make_darray (i32, 4).unwrap;
-	i32				carr[4]	 = {1, 2, 3, 4};
-	i32				carr2[4] = {5, 6, 7, 8};
-	ark_string_view sv		 = ark_make_string_view ("String");
+	ark_array (i32, 4) arr		   = ark_make_array (i32, 4);
+	ark_raii (ark_darray) (i32) da = ark_make_darray (i32, 4).unwrap;
+	i32				carr[4]		   = {1, 2, 3, 4};
+	i32				carr2[4]	   = {5, 6, 7, 8};
+	ark_string_view sv			   = ark_make_string_view ("String");
 
-	ark_iterator (i32) arr_iter	  = ark_make_iterator (i32, $from (arr));
+	ark_iterator (i32) arr_iter	  = ark_make_iterator (i32, $from_array (arr));
 	ark_iterator (i32) carr_iter  = ark_make_iterator (i32, carr);
 	ark_iterator (i32) carr2_iter = ark_make_iterator (i32, carr2);
-	ark_iterator (Char) sv_iter	  = ark_make_iterator (Char, $from (&sv));
+	ark_iterator (Char) sv_iter	  = ark_make_iterator (Char, $from_string (sv));
 
 	ark_iterate (x, carr_iter) {
 		printf ("%i\n", (int)*x);

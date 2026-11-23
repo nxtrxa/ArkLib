@@ -35,45 +35,46 @@
 typedef wchar_t oschar_t;
 	#define ark_osstr(Str_) L##Str_
 #else
-typedef char oschar_t;
+typedef unsigned char oschar_t;
 	#define ark_osstr(Str_) Str_
 #endif
 
+#undef bitint
 #define bitint _BitInt
 
-#define ___ARK_INT_T__(Length_)	 bitint (Length_)
-#define ___ARK_UINT_T__(Length_) unsigned bitint (Length_)
+#define __ARK_INT_T_(Length_)  bitint (Length_)
+#define __ARK_UINT_T_(Length_) unsigned bitint (Length_)
 
-typedef ___ARK_UINT_T__ (1) bit_t;
+typedef __ARK_UINT_T_ (1) bit_t;
 
-#define ___ARK__BITINT_TYPE_DECLS__                                                                                    \
-	___ARK__DECL_BITINT_TYPE__ (2)                                                                                     \
-	___ARK__DECL_BITINT_TYPE__ (4)                                                                                     \
-	___ARK__DECL_BITINT_TYPE__ (128)
+#define __ARK_BITINT_TYPE_DECLS_                                                                                       \
+	__ARK_DECL_BITINT_TYPE_ (2)                                                                                        \
+	__ARK_DECL_BITINT_TYPE_ (4)                                                                                        \
+	__ARK_DECL_BITINT_TYPE_ (128)
 
-#define ___ARK__DECL_BITINT_TYPE__(Length_)                                                                            \
-	typedef ___ARK_INT_T__ (Length_) i##Length_;                                                                       \
-	typedef ___ARK_INT_T__ (Length_) * i##Length_##_p;                                                                 \
-	typedef ___ARK_INT_T__ (Length_)* const i##Length_##_P;                                                            \
-	typedef const ___ARK_INT_T__ (Length_) I##Length_;                                                                 \
-	typedef const ___ARK_INT_T__ (Length_) * I##Length_##_p;                                                           \
-	typedef const ___ARK_INT_T__ (Length_)* const I##Length_##_P;
+#define __ARK_DECL_BITINT_TYPE_(Length_)                                                                               \
+	typedef __ARK_INT_T_ (Length_) i##Length_;                                                                         \
+	typedef __ARK_INT_T_ (Length_) * i##Length_##_p;                                                                   \
+	typedef __ARK_INT_T_ (Length_)* const i##Length_##_P;                                                              \
+	typedef const __ARK_INT_T_ (Length_) I##Length_;                                                                   \
+	typedef const __ARK_INT_T_ (Length_) * I##Length_##_p;                                                             \
+	typedef const __ARK_INT_T_ (Length_)* const I##Length_##_P;
 
-___ARK__BITINT_TYPE_DECLS__
+__ARK_BITINT_TYPE_DECLS_
 
-#undef ___ARK__DECL_BITINT_TYPE__
+#undef __ARK_DECL_BITINT_TYPE_
 
-#define ___ARK__DECL_BITINT_TYPE__(Length_)                                                                            \
-	typedef ___ARK_UINT_T__ (Length_) u##Length_;                                                                      \
-	typedef ___ARK_UINT_T__ (Length_) * u##Length_##_p;                                                                \
-	typedef ___ARK_UINT_T__ (Length_)* const u##Length_##_P;                                                           \
-	typedef const ___ARK_UINT_T__ (Length_) U##Length_;                                                                \
-	typedef const ___ARK_UINT_T__ (Length_) * U##Length_##_p;                                                          \
-	typedef const ___ARK_UINT_T__ (Length_)* const U##Length_##_P;
+#define __ARK_DECL_BITINT_TYPE_(Length_)                                                                               \
+	typedef __ARK_UINT_T_ (Length_) u##Length_;                                                                        \
+	typedef __ARK_UINT_T_ (Length_) * u##Length_##_p;                                                                  \
+	typedef __ARK_UINT_T_ (Length_)* const u##Length_##_P;                                                             \
+	typedef const __ARK_UINT_T_ (Length_) U##Length_;                                                                  \
+	typedef const __ARK_UINT_T_ (Length_) * U##Length_##_p;                                                            \
+	typedef const __ARK_UINT_T_ (Length_)* const U##Length_##_P;
 
-___ARK__BITINT_TYPE_DECLS__
+__ARK_BITINT_TYPE_DECLS_
 
-#undef ___ARK__DECL_BITINT_TYPE__
+#undef __ARK_DECL_BITINT_TYPE_
 
 /*
  * C primitive integers types aren't included
@@ -139,12 +140,12 @@ __ARK_STDINT_TYPE_ALIASES_
 
 #undef __ARK_STDINT_TYPE_ALIAS_
 
-typedef size_t		  sz;
-typedef const size_t  SZ;
-typedef ssize_t		  ssz;
-typedef const ssize_t SSZ;
-typedef u64			  fault;
+typedef ssize_t		  sz;
+typedef const ssize_t SZ;
+typedef size_t		  usz;
+typedef const size_t  USZ;
 
+typedef i64 fault;
 typedef u32 flag_t;
 
 #endif /* ARK_INTERNALS_TYPES_H_ */

@@ -55,6 +55,7 @@ ark_monotonic_buffer_allocator (ark_internal_class (monotonic_buffer) * mbuff_) 
 	})
 
 #define ark_monotonic_buffer_3(Buffer_, Cap_, Align_)                                                                  \
+	$static_assert (ark_math_is_pow2 (Align_) && Align_ > 0, "ALIGN must be a non-zero power of 2");                   \
 	alignas (Align_) u8 ark_pp_concat (Buffer_, _buffer)[Cap_] = {};                                                   \
 	ark_internal_class (monotonic_buffer)* Buffer_			   = (&(ark_internal_class (monotonic_buffer)) {           \
 		.base	  = ark_pp_concat (Buffer_, _buffer),                                                                  \

@@ -68,7 +68,7 @@ ARK_CLASS (ark_stop_token) {
 
 typedef ark_expect (arkthread, ark_thread*) ark_expect_thread;
 
-ark_faultdefs (OUT_OF_MEMORY, PTHREAD_CREATE);
+ark_faultdef (OUT_OF_MEMORY, PTHREAD_CREATE);
 
 /*
  * Thread function signature.

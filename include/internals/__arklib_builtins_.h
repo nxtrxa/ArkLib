@@ -129,13 +129,13 @@ ARK_BEGIN
 #if ARKLIB_HAS_BUILTIN(__builtin_index)
 	#define ARK_INDEX __builtin_index
 #else
-	#define ARK_INDEX strrchr
+	#define ARK_INDEX index
 #endif
 
 #if ARKLIB_HAS_BUILTIN(__builtin_rindex)
 	#define ARK_RINDEX __builtin_rindex
 #else
-	#define ARK_RINDEX strrchr
+	#define ARK_RINDEX rindex
 #endif
 
 #if ARKLIB_HAS_BUILTIN(__builtin_trivially_relocate)
@@ -161,6 +161,12 @@ ARK_BEGIN
 	#define ARK_COUNTED_BY_REF __builtin_counted_by_ref
 #else
 	#error "`__builtin_counted_by_ref` not available"
+#endif
+
+#if ARKLIB_HAS_BUILTIN(__builtin_dump_struct)
+	#define ARK_DUMP_STRUCT __builtin_dump_struct
+#else
+	#error "`__builtin_dump_struct` not available"
 #endif
 
 

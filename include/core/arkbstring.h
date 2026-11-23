@@ -5,11 +5,6 @@
 
 ARK_BEGIN
 
-ARK_CLASS (ark_bstring) {
-	cstring _data;
-	sz		_len;
-};
-
 #define ark_class_bstring(S_, ...)                                                                                     \
 	__attr_cleanup__ (ark_bstring_cleanup) ark_bstring S_ = ark_make_bstring (__VA_ARGS__)
 

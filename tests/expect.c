@@ -8,7 +8,7 @@
 
 ARK_BEGIN
 
-ark_faultdefs (PROC_NULLPTR);
+ark_faultdef (PROC_NULLPTR);
 
 ark_expect (proc, f64) proc (f64 matrix_[static 4][4]) {
 	if (!matrix_) return ark_unexpected (proc, PROC_NULLPTR, "MATRIX is null");
@@ -20,7 +20,7 @@ fault print (u0) {
 
 	f64 r = ark_propagate_unexpected (proc (m));
 	printf ("%f\n", r);
-	return ARK_SUCCESS;
+	return $SUCCESS;
 }
 
 ark_expect (proc_2, f64) proc_2 () {

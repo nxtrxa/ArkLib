@@ -1,3 +1,5 @@
+#import "allocators/sync/arksync_arena.h"
+
 #import <fcntl.h>
 #import <pthread.h>
 #import <stdint.h>
@@ -7,7 +9,6 @@
 #import <sys/types.h>
 #import <unistd.h>
 
-#import "allocators/sync/arksync_arena.h"
 #import "arkthread.h"
 #import "collections/arkarray.h"
 #import "collections/arkiterator.h"
@@ -80,7 +81,7 @@ ARKINTERNAL u0 init_huge_page_sz (u0) {
 		int fd = open ("/sys/kernel/mm/transparent_hugepage/hpage_pmd_size", O_RDONLY | O_CLOEXEC);
         if (fd >= 0) {
             ark_class_array(char, 32, buff);
-            ssz n = read (fd, buff->_data, buff->_size - 1);
+            sz n = read (fd, buff->_data, buff->_size - 1);
             close (fd);
             if (n > 0) {
                 l_cached_huge_page_sz = strtoull (buff->_data, nullptr, 10);
@@ -348,7 +349,7 @@ u0 ark_reset_sync_arena (ark_sync_arena* __noalias__ arena_) {
 
 	sz page_sz = page_size ();
 	/* Walk all regions, reset `used` to 0 */
-	$ll_for (r, arena_->_head) {
+	$llfor (r, arena_->_head) {
 		sz curr_used = atomic_load_explicit (&r->_used, memory_order_relaxed);
 		if ((arena_->_flags & ARK_SYNC_ARENA_ZERO_ON_RESET) && curr_used > 0) {
 			/* Release physical memory, but keep the mapping. */

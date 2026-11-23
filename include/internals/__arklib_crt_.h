@@ -145,6 +145,14 @@ ARK_BEGIN
 	#endif
 #endif
 
+#ifndef ARK_STRSTR
+	#if ARKLIB_HAS_BUILTIN(__builtin_strstr)
+		#define ARK_STRSTR __builtin_strstr
+	#else
+		#define ARK_STRSTR strstr
+	#endif
+#endif
+
 #define $line __LINE__
 
 #define $file __FILE_NAME__
@@ -172,22 +180,6 @@ ARK_BEGIN
 
 #undef __dyn_obj_size__
 #define __dyn_obj_size__(Type) __attr_pass_dyn_objsz__ (Type) const
-
-/* Dynamic Object Size Retrieval */
-#define ark_get_objsz(Obj_, Type_)                                                                                     \
-	({                                                                                                                 \
-		auto __obj_sz_ = ARK_OBJECT_SIZE (Obj_, Type_);                                                                \
-		if (__obj_sz_ == (size_t)-1) ARK_PANIC ("failed to get dynamic object size.");                                 \
-		__obj_sz_;                                                                                                     \
-	})
-
-#define ark_get_dynamic_objsz(Obj_, Type_)                                                                             \
-	({                                                                                                                 \
-		sz __obj_sz_ = ARK_DYNAMIC_OBJECT_SIZE (Obj_, Type_);                                                          \
-		(__obj_sz_ != ((size_t)-1)) ? __obj_sz_                                                                        \
-									: (sz)(ARK_WARN ("failed to get dynamic object size: %zu", (size_t)__obj_sz_));    \
-	})
-
 
 ARK_END
 
