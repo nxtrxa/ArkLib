@@ -32,12 +32,7 @@ ARK_BEGIN
 		O;                                                                                                             \
 	})
 
-#define ark_atomic_exchange(PTR, NEW_VALUE) __ark_atomic_exchange_ (ark_pp_unique_id (__old_), (PTR), (NEW_VALUE))
-#define __ark_atomic_exchange_(O, PTR, NEW_VALUE)                                                                      \
-	({                                                                                                                 \
-		auto O = __sync_swap (PTR, NEW_VALUE);                                                                         \
-		O;                                                                                                             \
-	})
+#define ark_atomic_exchange __sync_swap
 
 #define ark_move(PTR) ark_exchange (PTR, (typeof (*(PTR))) {0})
 

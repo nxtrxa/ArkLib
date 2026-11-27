@@ -1,5 +1,5 @@
-#ifndef ARK_CORE_BSTRING_H_
-#define ARK_CORE_BSTRING_H_
+#ifndef ARKLIB_BSTRING_H_
+#define ARKLIB_BSTRING_H_
 
 #import "interfaces/arkstring_interface.h"
 
@@ -27,9 +27,9 @@ ARKAPI u0 ark_destroy_bstring (ark_bstring* __noalias__ bstr_);
 
 #define ark_destroy_bstrings(...)                                                                                      \
 	do {                                                                                                               \
-		u0* const ___ss__[] = {__VA_ARGS__};                                                                           \
+		u0* const __ss_[] = {__VA_ARGS__};                                                                             \
 		$for (i, ARK_NARGS (__VA_ARGS__)) {                                                                            \
-			ark_destroy_bstring (___ss__[i]);                                                                          \
+			ark_destroy_bstring (__ss_[i]);                                                                            \
 		}                                                                                                              \
 	} while (0)
 
@@ -41,4 +41,4 @@ ARK_UTF8_STRING_INTERFACE_DECLS (ark_bstring)
 
 ARK_END
 
-#endif /* ARK_CORE_BSTRING_H_ */
+#endif /* ARKLIB_BSTRING_H_ */

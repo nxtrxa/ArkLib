@@ -28,6 +28,7 @@
 #define ark_pp_nargs(...) __NARGS_ (__VA_ARGS__ __VA_OPT__ (, ) __RSEQ_N_ ())
 
 #define ark_pp_if_else(Cond, Then, Else) ark_pp_concat (__IF_ELSE_, Cond) (Then, Else)
+#define ark_pp_if(Cond, ...)			 ark_pp_concat (__IF_, Cond) (__VA_ARGS__)
 
 #define ark_pp_foreach(Macro, ...) ark_pp_concat (__ARKLIB_PP_FOREACH_, ark_pp_nargs (__VA_ARGS__)) (Macro, __VA_ARGS__)
 

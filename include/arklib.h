@@ -39,10 +39,10 @@
 
 
 #ifdef IMPORT_ARKLIB
-	#import "allocators/arkarena_allocator.h"
-	#import "allocators/arklibc_allocator.h"
-	#import "allocators/arkmonotonic_buffer.h"
-	#import "allocators/arkpool.h"
+	#import "core/allocators/arkarena_allocator.h"
+	#import "core/allocators/arklibc_allocator.h"
+	#import "core/allocators/arkmonotonic_buffer.h"
+	#import "core/allocators/arkpool.h"
 
 	/*
 	 *
@@ -69,24 +69,25 @@
 	/*
 	 *
 	 */
-	#import "collections/arkarray.h"
-	#import "collections/arkdarray.h"
-	#import "collections/arkiterator.h"
-	#import "collections/arkllist.h"
-	#import "collections/arkslice.h"
-	#import "collections/arktrie.h"
+	#import "core/collections/arkarray.h"
+	#import "core/collections/arkdarray.h"
+	#import "core/collections/arkiterator.h"
+	#import "core/collections/arkllist.h"
+	#import "core/collections/arkslice.h"
+	#import "core/collections/arktrie.h"
+
+	/*
+	 *
+	 */
+	#import "core/io/arkfilesystem.h"
+	#import "core/io/arkfstream.h"
+	#import "core/io/arkprint.h"
 
 	/*
 	 *
 	 */
 	#import "math/arkpair.h"
 	#import "math/arkvector.h"
-
-	/*
-	 *
-	 */
-	#import "io/arkfilesystem.h"
-	#import "io/arkfstream.h"
 
 #else
 
@@ -119,7 +120,6 @@
 	#if defined(IMPORT_ARKCORE)
 		#import "core/arkassoc_enum.h"
 		#import "core/arkbstring.h"
-		#import "core/arkexpect.h"
 		#import "core/arkistring_stream.h"
 		#import "core/arkiwstring_stream.h"
 		#import "core/arkkron.h"
@@ -136,10 +136,6 @@
 		#import "core/arkwstring_view.h"
 		#import "core/arkzstring.h"
 	#else
-
-		#if defined(IMPORT_ARKEXPECTED)
-			#import "core/arkexpected.h"
-		#endif
 
 		#if defined(IMPORT_ARKKRON)
 			#import "core/arkkron.h"

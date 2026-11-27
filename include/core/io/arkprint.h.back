@@ -1,0 +1,248 @@
+#ifndef ARKLIB_IO_PRINT_H_
+#define ARKLIB_IO_PRINT_H_
+
+#import "arkdefs.h"
+#import "collections/arkbyte_buffer.h"
+
+ARK_BEGIN
+
+static constexpr i32 ARK_IO_PRINT_MAX_FIELD = INT32_C (4096);
+static constexpr i32 ARK_IO_PRINT_MAX_PREC	= INT32_C (99);
+
+typedef enum : flag_t {
+	ARK_IO_PF_NONE	  = 0,
+	ARK_IO_PF_NEWLINE = 1u << 0,
+} ark_io_print_flags;
+
+ARK_CLASS (ark_io_sink) {
+	$fn (fault, write) (ark_io_sink * self_, CString p_, usz n_);
+	sz	 total;
+	bool dry;
+};
+
+ARK_CLASS (ark_io_spec) {
+	char fill, align;
+	bool plus, zero, alt;
+	char type;
+	u32	 width;
+	i32	 prec;
+};
+
+typedef $fn (int, ark_io_printer_fn_t) (
+	ark_io_sink* out_, const ark_io_spec* spec_, U0* obj_
+);
+
+ARKAPI fault ark_io_sink_put (ark_io_sink* __noalias__ s_, CString p_, sz n_);
+
+
+// clang-format off
+#define ARK_IO_TEMPLATES(Macro, Specials)                                          \
+	Macro (__ark_io_bool_fn_, bool, ARK_IO_TT_BOOL, b)                             \
+	Macro (__ark_io_char_fn_, char, ARK_IO_TT_CHAR, c)                             \
+	Macro (__decl_overloadable__ __ark_io_integer_fn_, i16, ARK_IO_TT_I16, i)      \
+	Macro (__decl_overloadable__ __ark_io_integer_fn_, i32, ARK_IO_TT_I32, d)      \
+	Macro (__decl_overloadable__ __ark_io_integer_fn_, i64, ARK_IO_TT_I64, ld)     \
+	Macro (__decl_overloadable__ __ark_io_integer_fn_, i128, ARK_IO_TT_I128, lld)  \
+    Macro (__decl_overloadable__ __ark_io_uinteger_fn_, u16, ARK_IO_TT_U16, ui)    \
+    Macro (__decl_overloadable__ __ark_io_uinteger_fn_, u32, ARK_IO_TT_U32, u)     \
+    Macro (__decl_overloadable__ __ark_io_uinteger_fn_, u64, ARK_IO_TT_U64, lu)    \
+	Macro (__decl_overloadable__ __ark_io_uinteger_fn_, u128, ARK_IO_TT_U128, llu) \
+	Macro (__decl_overloadable__ __ark_io_float_fn_, f32, ARK_IO_TT_F32, f)        \
+	Macro (__decl_overloadable__ __ark_io_float_fn_, f64, ARK_IO_TT_F64, lf)       \
+	Macro (__ark_io_str_fn_, CString, ARK_IO_TT_STR, s)                            \
+	Macro (__ark_io_ptr_fn_, U0*, ARK_IO_TT_PTR, p)                                \
+    ark_pp_if(Specials,                                                            \
+	Macro (__ark_io_null_fn_, nullptr_t, ARK_IO_TT_NULL, n)                        \
+	Macro (                                                                        \
+        __ark_io_generic_fn_,                                                      \
+        struct { U0* _obj; ark_io_printer_fn_t printer; },                         \
+        ARK_IO_TT_GENERIC,                                                         \
+        g)                                                                         \
+    )
+// clang-format on
+
+#define ARK_IO_DEF_TAGS(_, __, Tag, ___) Tag,
+typedef enum : i8 {
+	ARK_IO_TT_END = -1,
+	ARK_IO_TEMPLATES (ARK_IO_DEF_TAGS, 1)
+} ark_io_expr_tag;
+#undef ARK_IO_DEF_TAGS
+
+#define ARK_IO_DEF_UNION_FIELDS(_, Typename, __, Field) Typename Field;
+ARK_CLASS (ark_io_expr) {
+	ark_io_expr_tag _tag;
+	union {
+		ARK_IO_TEMPLATES (ARK_IO_DEF_UNION_FIELDS, 1)
+	};
+};
+#undef ARK_IO_DEF_UNION_FIELDS
+
+#define ARK_IO_TYPE_CONSTRUCTOR(Name, Typename, Tag, Field)                    \
+	__decl_static_inline__ ark_io_expr Name (Typename x_) {                    \
+		return (ark_io_expr) {                                                 \
+			._tag  = Tag,                                                      \
+			.Field = x_,                                                       \
+		};                                                                     \
+	}
+
+ARK_IO_TEMPLATES (ARK_IO_TYPE_CONSTRUCTOR, 0)
+
+__decl_static_inline__ ark_io_expr __ark_io_expr_fn_ (ark_io_expr x_) {
+	return x_;
+}
+
+__decl_static_inline__ ark_io_expr __ark_io_null_fn_ (nullptr_t) {
+	return (ark_io_expr) {
+		._tag = ARK_IO_TT_NULL,
+	};
+}
+
+__decl_static_inline__ ark_io_expr
+__ark_io_generic_fn_ (U0* obj_, ark_io_printer_fn_t fn_) {
+	return (ark_io_expr) {
+		._tag = ARK_IO_TT_GENERIC,
+		.g	  = {obj_, fn_},
+	};
+}
+
+#define ark_io_fmt(Obj, Printer) __ark_io_generic_fn_ ((Obj), (Printer))
+
+#ifndef ARK_IO_PRINT_EXTRA_TYPES
+	#define ARK_IO_PRINT_EXTRA_TYPES
+#endif
+
+// clang-format off
+#define ark_io_dispatch(X)                                                                                             \
+	$typeswitch ((X),                                                                                                  \
+		ark_io_expr: __ark_io_expr_fn_,                                                                                \
+		bool: __ark_io_bool_fn_,                                                                                       \
+		char: __ark_io_char_fn_,                                                                                       \
+		schar: __ark_io_integer_fn_,                                                                                   \
+        i16: __ark_io_integer_fn_,                                                                                     \
+        i32: __ark_io_integer_fn_,                                                                                     \
+        i64: __ark_io_integer_fn_,                                                                                     \
+        i128: __ark_io_integer_fn_,                                                                                    \
+		uchar: __ark_io_uinteger_fn_,                                                                                  \
+        u16: __ark_io_uinteger_fn_,                                                                                    \
+        u32: __ark_io_uinteger_fn_,                                                                                    \
+		u64: __ark_io_uinteger_fn_,                                                                                    \
+        u128: __ark_io_uinteger_fn_,                                                                                   \
+		f32: __ark_io_float_fn_,                                                                                       \
+        f64: __ark_io_float_fn_,                                                                                       \
+		cstring: __ark_io_str_fn_,                                                                                     \
+        CString: __ark_io_str_fn_,                                                                                     \
+		u0 *: __ark_io_ptr_fn_,                                                                                        \
+        U0 *: __ark_io_null_fn_,                                                                                       \
+		nullptr_t: __ark_io_null_fn_ ARK_IO_PRINT_EXTRA_TYPES) (X)
+// clang-format on
+
+ark_faultdef (
+	ARK_IO_FAULT,
+	ARK_IO_INV_FMT,
+	ARK_IO_INV_ARGC,
+	ARK_IO_INV_SPEC,
+	ARK_IO_WRITE_FAILED,
+	ARK_IO_SNPRINT_OOM_BUFFER
+);
+
+typedef ark_expect (ARK_IO_WRITTEN, sz) ark_io_print_expect;
+
+ARKAPI ark_io_print_expect ark_io_sink_print (
+	ark_io_sink* __noalias__ s_,
+	ark_io_print_flags		 flags_,
+	CString __noalias__		 fmt_,
+	sz						 n_,
+	ark_variadic (ark_io_expr, n_)
+);
+
+ARKAPI ptrdiff_t ark_io_fprint_fn (
+	FILE* __noalias__  stream_,
+	ark_io_print_flags flags_,
+	CString __restrict__ fmt_,
+	sz n_,
+	ark_variadic (ark_io_expr, n_)
+);
+
+ARKAPI ptrdiff_t ark_io_snprint_fn (
+	char*			   buff_,
+	sz				   cap_,
+	ark_io_print_flags flags_,
+	CString __restrict__ fmt_,
+	sz n_,
+	ark_variadic (ark_io_expr, n_)
+);
+
+#define __ark_io_print_pack_(...)                                              \
+	ark_variadic_args (                                                        \
+		ark_io_expr,                                                           \
+		__VA_OPT__ (ark_pp_map (ark_io_dispatch, __VA_ARGS__), ) {             \
+			._tag = ARK_IO_TT_END}                                             \
+	)
+
+/*
+ * Public implementations
+ */
+
+/* stream */
+#define ark_fprint(Stream, ...)                                                \
+	ark_io_fprint_fn (                                                         \
+		(Stream), ARK_IO_PF_NONE, nullptr, __ark_io_print_pack_ (__VA_ARGS__)  \
+	)
+
+#define ark_fprintn(Stream, ...)                                               \
+	ark_io_fprint_fn (                                                         \
+		(Stream),                                                              \
+		ARK_IO_PF_NEWLINE,                                                     \
+		nullptr,                                                               \
+		__ark_io_print_pack_ (__VA_ARGS__)                                     \
+	)
+
+#define ark_fprintf(Stream, Fmt, ...)                                          \
+	ark_io_fprint_fn (                                                         \
+		(Stream), ARK_IO_PF_NONE, (Fmt), __ark_io_print_pack_ (__VA_ARGS__)    \
+	)
+
+#define ark_fprintfn(Stream, Fmt, ...)                                         \
+	ark_io_fprint_fn (                                                         \
+		(Stream), ARK_IO_PF_NEWLINE, (Fmt), __ark_io_print_pack_ (__VA_ARGS__) \
+	)
+
+/* stdout */
+#define ark_print(...) ark_fprint (stdout, __VA_ARGS__)
+
+#define ark_printn(...) ark_fprintn (stdout, __VA_ARGS__)
+
+#define ark_printf(Fmt, ...) ark_fprintf (stdout, Fmt, __VA_ARGS__)
+
+#define ark_printfn(Fmt, ...) ark_fprintfn (stdout, Fmt, __VA_ARGS__)
+
+/* buffer */
+#define ark_snprint(Buff, Sz, ...)
+
+#define ark_snprintn(Buff, Sz, ...)                                            \
+	ark_io_snprint_fn (                                                        \
+		(Buff),                                                                \
+		(Sz),                                                                  \
+		ARK_IO_PF_NEWLINE,                                                     \
+		nullptr,                                                               \
+		__ark_io_print_pack_ (__VA_ARGS__)                                     \
+	)
+
+#define ark_snprintf(Buff, Sz, Fmt, ...)                                       \
+	ark_io_snprint_fn (                                                        \
+		(Buff), (Sz)ARK_IO_PF_NONE, (Fmt), __ark_io_print_pack_ (__VA_ARGS__)  \
+	)
+
+#define ark_snprintfn(Buff, Sz, Fmt, ...)                                      \
+	ark_io_snprint_fn (                                                        \
+		(Buff),                                                                \
+		(Sz),                                                                  \
+		ARK_IO_PF_NEWLINE,                                                     \
+		(Fmt),                                                                 \
+		__ark_io_print_pack_ (__VA_ARGS__)                                     \
+	)
+
+
+ARK_END
+
+#endif /* ARKLIB_IO_PRINT_H_ */

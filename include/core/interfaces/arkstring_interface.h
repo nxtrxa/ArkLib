@@ -44,7 +44,10 @@ ARK_BEGIN
 	#define strsplit_at			  ark_strsplit_at
 #endif
 
-#define ark_strfmt		"%.*s"
+#define ark_strfmt(S)  (ark_std_strings) (S)
+#define ark_dstrfmt(S) (ark_std_dstrings) (S)
+
+#define ark_strcfmt(S)	"%*.s"
 #define ark_strarg(Str) (int)(Str)._len, (Str)._data
 
 #define ark_is_string_null(Str)		   (!(Str)._data || *(Str)._data == '\0')

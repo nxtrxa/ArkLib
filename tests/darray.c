@@ -56,9 +56,12 @@ int main () {
 	ark_iterator (i32) ints_it			  = ark_darray_iterator (i32, ints);
 
 	ark_iterator_zip (x, svs_it, ints_it) {
-		printf (ark_strfmt " : %d\n", ark_strarg (*x.it1), *x.it2);
+		ark_printn (x.it1->_data, *x.it2);
 	}
 
+	// ark_iterate (x, ints_it) {
+	// 	ark_printn (*x);
+	// }
 
 	return 0;
 }

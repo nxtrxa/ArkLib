@@ -20,7 +20,7 @@ IFLAGS  := -Iinclude -Iinclude/core -Iinclude/internals -Iexternal
 
 # warning flags
 WFLAGS  := -Wall -Wextra -Wpedantic -Wswitch-enum -Wno-import-preprocessor-directive-pedantic \
-           -Wsizeof-pointer-memaccess -Wshift-overflow -Wincomplete-umbrella
+           -Wsizeof-pointer-memaccess -Wshift-overflow -Wincomplete-umbrella -Wtype-limits -Wimplicit-fallthrough
 
 # feature flag
 FFLAGS  := -fdefer-ts -fmodules -fbuiltin-module-map -D_GNU_SOURCE -fblocks -fPIC -fstrict-aliasing \

@@ -33,10 +33,12 @@
 
 #if defined(_WIN32) || defined(__CYGWIN__)
 typedef wchar_t oschar_t;
-	#define ark_osstr(Str_) L##Str_
+	#define ARK_OSSTRING_IS_WIDE 1
+	#define ark_osstr(Str_)		 L##Str_
 #else
 typedef unsigned char oschar_t;
-	#define ark_osstr(Str_) Str_
+	#define ARK_OSSTRING_IS_WIDE 0
+	#define ark_osstr(Str_)		 Str_
 #endif
 
 #undef bitint

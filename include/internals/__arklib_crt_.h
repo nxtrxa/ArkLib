@@ -181,6 +181,12 @@ ARK_BEGIN
 #undef __dyn_obj_size__
 #define __dyn_obj_size__(Type) __attr_pass_dyn_objsz__ (Type) const
 
+#undef __capture__
+#define __capture__ __attr_blocks_byref__
+
+#undef __fallthrough__
+#define __fallthrough__ [[__fallthrough__]]
+
 ARK_END
 
 #endif /* ARK_INTERNALS_CRT_H_ */

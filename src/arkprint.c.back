@@ -1,0 +1,443 @@
+#import "io/arkprint.h"
+
+#import <math.h>
+#import <math/arkbits.h>
+
+ARK_BEGIN
+
+ARKINTERNAL fault pad (ark_io_sink* s_, char c_, sz n_) {
+	char blk[32];
+	ARK_MEMSET (blk, c_, sizeof (blk));
+
+	while (n_) {
+		sz k = (n_ < (sz)sizeof (blk)) ? n_ : sizeof (blk);
+		ark_propagate_fault (ark_io_sink_put (s_, blk, k));
+		n_ -= k;
+	}
+	return $SUCCESS;
+}
+
+ARKINTERNAL u0 split_pad (char align_, char dflt_, sz w_, sz* l_, sz* r_) {
+	switch (align_ ? align_ : dflt_) {
+		case '<':
+			*l_ = 0;
+			*r_ = w_;
+			break;
+		case '^':
+			*l_ = w_ / 2;
+			*r_ = w_ - *l_;
+			break;
+		default:
+			*l_ = w_;
+			*r_ = 0;
+			break;
+	}
+}
+
+ARKINTERNAL fault emit_padded (
+	ark_io_sink*		s_,
+	const ark_io_spec*	sp_,
+	char				dflt_,
+	CString __noalias__ p_,
+	sz					n_
+) {
+	sz l, r;
+	split_pad (
+		sp_->_align, dflt_, (sp_->_width > n_) ? sp_->_width - n_ : 0, &l, &r
+	);
+	char fill = sp_->_fill ? sp_->_fill : ' ';
+	ark_propagate_fault (pad (s_, fill, l));
+	ark_propagate_fault (ark_io_sink_put (s_, p_, n_));
+	return pad (s_, fill, r);
+}
+
+ARKINTERNAL fault emit_number (
+	ark_io_sink*		s_,
+	const ark_io_spec*	sp_,
+	char				sign_,
+	CString __noalias__ prefix_,
+	CString				dig_,
+	sz					nd_,
+	bool				zero_ok_
+) {
+	sz sl = sign_ != 0, pl = ARK_STRLEN (prefix_), body = sl + pl + nd_;
+	sz w = (sp_->_width > body) ? sp_->_width - body : 0;
+
+	if (sp_->_zero && zero_ok_ && sp_->_align == 0) {
+		if (sl) ark_propagate_fault (ark_io_sink_put (s_, &sign_, 1));
+		ark_propagate_fault (ark_io_sink_put (s_, prefix_, pl));
+		ark_propagate_fault (pad (s_, '0', w));
+		return ark_io_sink_put (s_, dig_, nd_);
+	}
+
+	sz l, r;
+	split_pad (sp_->_align, '>', w, &l, &r);
+	char fill = (sp_->_fill) ? sp_->_fill : ' ';
+	ark_propagate_fault (pad (s_, fill, l));
+	if (sl) ark_propagate_fault (ark_io_sink_put (s_, &sign_, 1));
+	ark_propagate_fault (ark_io_sink_put (s_, prefix_, pl));
+	ark_propagate_fault (ark_io_sink_put (s_, dig_, nd_));
+	return pad (s_, fill, r);
+}
+
+ARKINTERNAL fault
+fmt_int (ark_io_sink* s_, const ark_io_spec* sp_, bool neg_, u64 mag_) {
+	u32		base   = 10;
+	CString prefix = "", digs = "0123456789abcdef";
+	switch (sp_->_type) {
+		case 'x':
+			base = 16;
+			if (sp_->_alt) prefix = "0x";
+			break;
+		case 'X':
+			base = 16;
+			digs = "0123456789ABCDEF";
+			if (sp_->_alt) prefix = "0x";
+			break;
+		case 'o':
+			base = 8;
+			if (sp_->_alt) prefix = "0o";
+			break;
+		case 'b':
+			base = 2;
+			if (sp_->_alt) prefix = "0b";
+			break;
+		default:
+			break;
+	}
+
+	char buff[64];
+	sz	 i = sizeof (buff);
+	do {
+		buff[--i]  = digs[mag_ % base];
+		mag_	  /= base;
+	} while (mag_);
+	char sign = neg_ ? '-' : sp_->_plus ? '+' : 0;
+	return emit_number (
+		s_, sp_, sign, prefix, buff + i, sizeof (buff) - i, true
+	);
+}
+
+ARKINTERNAL __decl_inline__ fault
+fmt_i64 (ark_io_sink* s_, const ark_io_spec* sp_, i64 x_) {
+	bool neg = x_ < 0;
+	return fmt_int (s_, sp_, neg, neg ? 0 - (u64)x_ : (u64)x_);
+}
+
+ARKEXPORT fault
+ark_io_sink_put (ark_io_sink* __noalias__ s_, CString p_, sz n_) {
+	$unlikely (n_ == 0) return $SUCCESS;
+	if (!s_->_dry && s_->write (s_, p_, n_) != $SUCCESS)
+		return ark_fault (ARK_IO_FAULT);
+	s_->_total += n_;
+	return $SUCCESS;
+}
+
+ARKINTERNAL fault fmt_float (ark_io_sink* s_, const ark_io_spec* sp_, f64 x_) {
+	char f[8] = {};
+	usz	 k	  = 0;
+	f[k++]	  = '%';
+	if (sp_->_plus) f[k++] = '+';
+	if (sp_->_alt) f[k++] = '#';
+	f[k++] = '.';
+	f[k++] = '*';
+	f[k++] = sp_->_type ? sp_->_type : 'g';
+
+	char out[512] = {};
+	i32	 len	  = snprintf (out, sizeof (out), f, sp_->_prec, x_);
+	if (len < 0 || (usz)len >= sizeof (out)) return ark_fault (ARK_IO_INV_FMT);
+
+	char	sign = 0;
+	CString d	 = out;
+	sz		nd	 = (sz)len;
+	if (out[0] == '+' || out[0] == '-') {
+		sign = out[0];
+		++d;
+		--nd;
+	}
+	return emit_number (s_, sp_, sign, "", d, nd, isfinite (x_));
+}
+
+ARKINTERNAL fault
+fmt_str (ark_io_sink* s_, const ark_io_spec* sp_, CString str_) {
+	if (!str_) str_ = "(null)";
+	usz n = 0, cap = (sp_->_prec >= 0) ? (sz)sp_->_prec : SIZE_MAX;
+	while (n < cap && str_[n])
+		++n;
+	return emit_padded (s_, sp_, '<', str_, n);
+}
+
+ARKINTERNAL bool ckd_spec (const ark_io_spec* sp_, ark_io_expr_tag t_) {
+	static CString const allowed[] = {
+		[ARK_IO_TT_BOOL] = "sdxXob",
+		[ARK_IO_TT_CHAR] = "cdxXob",
+		[ARK_IO_TT_I64]	 = "dxXob",
+		[ARK_IO_TT_U64]	 = "dxXob",
+		[ARK_IO_TT_F64]	 = "fFeEgGaA",
+		[ARK_IO_TT_STR]	 = "s",
+		[ARK_IO_TT_PTR]	 = "p",
+		[ARK_IO_TT_NULL] = "s",
+	};
+
+	if (t_ == ARK_IO_TT_GENERIC) return true;
+	if (t_ >= (i8)countof (allowed) || !allowed[t_]) return false;
+	if (!ARK_STRCHR (allowed[t_], sp_->_type)) return false;
+	if (sp_->_prec >= 0 && t_ != ARK_IO_TT_F64 && t_ != ARK_IO_TT_STR)
+		return false;
+	if (t_ == ARK_IO_TT_STR && (sp_->_plus || sp_->_zero || sp_->_alt))
+		return false;
+	return true;
+}
+
+ARKINTERNAL fault
+fmt_expr (ark_io_sink* s_, const ark_io_spec* sp_, const ark_io_expr* e_) {
+	if (!ckd_spec (sp_, e_->_tag)) return ark_fault (ARK_IO_INV_SPEC);
+	if (s_->_dry) return $SUCCESS;
+	switch (e_->_tag) {
+		case ARK_IO_TT_BOOL:
+			if (sp_->_type == 0 || sp_->_type == 's') {
+				CString t = e_->b ? "true" : "false";
+				return emit_padded (s_, sp_, '<', t, ARK_STRLEN (t));
+			}
+			return fmt_int (s_, sp_, false, e_->b);
+		case ARK_IO_TT_CHAR:
+			if (sp_->_type == 0 || sp_->_type == 'c') {
+				char c = (char)e_->c;
+				return emit_padded (s_, sp_, '<', &c, 1);
+			}
+			return fmt_i64 (s_, sp_, e_->c);
+		case ARK_IO_TT_I64:
+			return fmt_i64 (s_, sp_, e_->i);
+		case ARK_IO_TT_U64:
+			return fmt_int (s_, sp_, false, e_->i);
+		case ARK_IO_TT_F64:
+			return fmt_float (s_, sp_, e_->i);
+		case ARK_IO_TT_STR:
+			return fmt_str (s_, sp_, e_->s);
+		case ARK_IO_TT_NULL:
+			return fmt_str (s_, sp_, "nullptr");
+		case ARK_IO_TT_PTR:
+			ark_io_spec q = *sp_;
+			q._type		  = 'x';
+			q._alt		  = true;
+			return fmt_int (s_, &q, false, (uintptr_t)e_->p);
+		case ARK_IO_TT_GENERIC:
+			return e_->g.printer (s_, sp_, e_->g._obj);
+		case ARK_IO_TT_END:
+			break;
+	}
+	return ark_fault (ARK_IO_INV_SPEC);
+}
+
+#define is_align(C) ((C) == '<' || (C) == '>' || (C) == '^')
+
+ARKINTERNAL CString parse_spec (CString p_, ark_io_spec* sp_) {
+	*sp_ = (ark_io_spec) {._prec = -1};
+
+	if (p_[0] && p_[0] != '}' && is_align (p_[1])) {
+		sp_->_fill	 = p_[0];
+		sp_->_align	 = p_[1];
+		p_			+= 2;
+	} else if (is_align (p_[0])) {
+		sp_->_align = p_[0];
+		p_++;
+	}
+
+	for (;; ++p_) {
+		switch (*p_) {
+			case '+':
+				sp_->_plus = true;
+				continue;
+			case '#':
+				sp_->_alt = true;
+				continue;
+			case '0':
+				sp_->_zero = true;
+				continue;
+			default:
+				break;
+		}
+		break;
+	}
+
+	while (*p_ >= '0' && *p_ <= '9') {
+		sp_->_width = sp_->_width * 10 + (u32)(*p_++ - '0');
+		if (sp_->_width > ARK_IO_PRINT_MAX_FIELD) return nullptr;
+	}
+
+	if (*p_ == '.') {
+		++p_;
+		if (!(*p_ >= '0' && *p_ <= '9')) return nullptr;
+		sp_->_prec = 0;
+		while (*p_ >= '0' && *p_ <= '9') {
+			sp_->_prec = sp_->_prec * 10 + (usz)(*p_++ - '0');
+			if (sp_->_prec > ARK_IO_PRINT_MAX_PREC) return nullptr;
+		}
+	}
+	if (*p_ && *p_ != '}') sp_->_type = *p_++;
+	return *p_ == '}' ? p_ + 1 : nullptr;
+}
+
+ARKINTERNAL fault run_fmt (
+	ark_io_sink* s_,
+	CString		 fmt_,
+	sz			 argc_,
+	ark_variadic (ark_io_expr, argc_, e_)
+) {
+	sz	 next  = 0;
+	bool autoi = false, manual = false;
+
+	for (CString p = fmt_; *p;) {
+		CString lit = p;
+		while (*p && *p != '{' && *p != '}')
+			++p;
+		ark_propagate_fault (ark_io_sink_put (s_, lit, (sz)(p - lit)));
+		if (!*p) break;
+
+		if (*p == '}') {
+			if (p[1] != '}') return ark_fault (ARK_IO_INV_FMT);
+			ark_propagate_fault (ark_io_sink_put (s_, "}", 1));
+			p += 2;
+			continue;
+		}
+		if (p[1] == '{') {
+			ark_propagate_fault (ark_io_sink_put (s_, "}", 1));
+			p += 2;
+			continue;
+		}
+		++p;
+
+		usz idx;
+		if (*p >= '0' && *p <= '9') {
+			idx	   = 0;
+			manual = true;
+			while (*p >= '0' && *p <= '9') {
+				idx = idx * 10 + (usz)(*p++ - '0');
+				if (idx > 0xFFFF) return ark_fault (ARK_IO_INV_FMT);
+			}
+		} else {
+			idx	  = next++;
+			autoi = true;
+		}
+		if (autoi && manual) return ark_fault (ARK_IO_INV_FMT);
+
+		ark_io_spec sp;
+		if (*p == ':') {
+			p = parse_spec (p + 1, &sp);
+			if (!p) return ark_fault (ARK_IO_INV_FMT);
+		} else if (*p == '}') {
+			++p;
+		} else {
+			return ark_fault (ARK_IO_INV_FMT);
+		}
+		if ((sz)idx >= argc_) return ark_fault (ARK_IO_INV_ARGC);
+		ark_propagate_fault (fmt_expr (s_, &sp, &e_[idx]));
+	}
+	if (!manual && next != argc_) return ark_fault (ARK_IO_INV_ARGC);
+	return $SUCCESS;
+}
+
+ARKINTERNAL fault
+run_plain (ark_io_sink* s_, sz argc_, ark_variadic (ark_io_expr, argc_, e_)) {
+	static const ark_io_spec def = {._prec = -1};
+	$for (i, argc_) {
+		if (i) ark_propagate_fault (ark_io_sink_put (s_, " ", 1));
+		ark_propagate_fault (fmt_expr (s_, &def, &e_[i]));
+	}
+	return $SUCCESS;
+}
+
+ARKEXPORT ark_io_print_expect ark_io_sink_print_fn (
+	ark_io_sink* __noalias__ s_,
+	ark_io_print_flags		 flags_,
+	CString __noalias__		 fmt_,
+	sz						 n_,
+	ark_variadic (ark_io_expr, n_, args_)
+) {
+	if (args_[n_ - 1]._tag != ARK_IO_TT_END)
+		return ark_unexpected (ARK_IO_WRITTEN, ARK_IO_INV_ARGC);
+	sz argc = n_ - 1;
+
+	for (i32 pass = 0; pass < 2; ++pass) {
+		s_->_dry   = pass == 0;
+		s_->_total = 0;
+		i32 e	   = fmt_ ? run_fmt (s_, fmt_, argc, args_)
+						  : run_plain (s_, argc, args_);
+		if (!e && pass == 1 && (flags_ & ARK_IO_PF_NEW_LINE))
+			e = ark_io_sink_put (s_, "\n", 1);
+		if (e) {
+			s_->_dry = false;
+			return ark_expected (ARK_IO_WRITTEN, (sz)e);
+		}
+	}
+	s_->_dry = false;
+	return ark_expected (ARK_IO_WRITTEN, (sz)s_->_total);
+}
+
+struct io_sink_stream {
+	ark_io_sink base;
+	FILE*		stream;
+};
+
+ARKINTERNAL fault stream_write (ark_io_sink* s_, CString p_, usz n_) {
+	return fwrite (p_, 1, n_, ((struct io_sink_stream*)s_)->stream) == n_
+			   ? $SUCCESS
+			   : ark_fault (ARK_IO_WRITE_FAILED);
+}
+
+ARKAPI ptrdiff_t ark_io_fprint_fn (
+	FILE*				stream_,
+	ark_io_print_flags	flags_,
+	CString __noalias__ fmt_,
+	sz					n_,
+	ark_variadic (ark_io_expr, n_, args_)
+) {
+	struct io_sink_stream ss
+		= {.base = {.write = stream_write}, .stream = stream_};
+	flockfile (stream_);
+	ptrdiff_t r
+		= $catch (ark_io_sink_print_fn (&ss.base, flags_, fmt_, n_, args_), f, {
+			  return f->_value;
+		  });
+	funlockfile (stream_);
+	return r;
+}
+
+struct io_sink_buff {
+	ark_io_sink base;
+	char*		buff;
+	sz			cap, len;
+};
+
+ARKINTERNAL fault buff_write (ark_io_sink* s_, CString p_, usz n_) {
+	struct io_sink_buff* b = ark_bit_cast (struct io_sink_buff*, s_);
+	fault				 f = $NOP;
+	if (b->len + 1 < b->cap) {
+		f		= $SUCCESS;
+		sz room = b->cap - 1 - b->len;
+		sz k	= ark_math_min ((sz)n_, room);
+		ARK_MEMCPY (b->buff + b->len, p_, k);
+	}
+	return (f == $SUCCESS) ? $SUCCESS : ark_fault (ARK_IO_SNPRINT_OOM_BUFFER);
+}
+
+ARKEXPORT ptrdiff_t ark_io_snprint_fn (
+	char*				buff_,
+	sz					cap_,
+	ark_io_print_flags	flags_,
+	CString __noalias__ fmt_,
+	sz					n_,
+	ark_variadic (ark_io_expr, n_, args_)
+) {
+	struct io_sink_buff sb
+		= {.base = {.write = buff_write}, .buff = buff_, .cap = cap_};
+	ptrdiff_t r
+		= $catch (ark_io_sink_print_fn (&sb.base, flags_, fmt_, n_, args_), f, {
+			  return f->_value;
+		  });
+	if (cap_) buff_[sb.len] = '\0';
+	return r;
+}
+
+
+ARK_END

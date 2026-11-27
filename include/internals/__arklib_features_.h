@@ -139,6 +139,7 @@
 	ARKLIB_PRAGMA_IGNORE ("-Wignored-attributes")                                                                      \
 	ARKLIB_PRAGMA_IGNORE ("-Wzero-length-array")                                                                       \
 	ARKLIB_PRAGMA_IGNORE ("-Wgnu-pointer-arith")                                                                       \
+	ARKLIB_PRAGMA_IGNORE ("-Wgnu-union-cast")                                                                          \
 	ARKLIB_PRAGMA_IGNORE ("-Wc2y-extensions")                                                                          \
 	ARKLIB_PRAGMA_IGNORE ("-Wgcc-compat")                                                                              \
 	ARKLIB_BEGIN_EXTERN

@@ -9,7 +9,6 @@ ARK_BEGIN
 	#define LIKELY				ARK_EXPECT
 	#define UNLIKELY			ARK_UNLIKELY
 	#define PREFETCH			ARK_PREFETCH
-	#define UNREACHABLE			ARK_UNREACHABLE
 	#define ASSUME_ALIGNED		ARK_ASSUME_ALIGNED
 	#define ASSUME				ARK_ASSUME
 	#define CHOOSE_EXPR			ARK_CHOOSE_EXPR
@@ -31,12 +30,6 @@ ARK_BEGIN
 	#define ARK_PREFETCH __builtin_prefetch
 #else
 	#error "__builtin_prefetch not available."
-#endif
-
-#if ARKLIB_HAS_BUILTIN(__builtin_unreachable)
-	#define ARK_UNREACHABLE() __builtin_unreachable ()
-#else
-	#define ARK_UNREACHABLE() ARK_PANIC ("Unreachable statement reached")
 #endif
 
 #if ARKLIB_HAS_BUILTIN(__builtin_trap)

@@ -38,9 +38,9 @@ ARK_BEGIN
 
 	#define ark_dbg_scope(...) __VA_ARGS__
 
-	#define ark_dump_expr(...)			  ark_pp_foreach (__ark_dump_expr_, __VA_ARGS__)
-	#define __ark_dump_expr_(X)			  ___ark_dump_expr__ X
-	#define ___ark_dump_expr__(Fmt, Expr) printf (#Expr Fmt, Expr);
+	#define ark_dump_expr(...)		 ark_pp_foreach (__ark_dump_expr_, __VA_ARGS__)
+	#define __ark_dump_expr_(X)		 ___ark_dump_expr__ X
+	#define ___ark_dump_expr__(Expr) ark_printfn (#Expr "= {}", Expr);
 
 	#define ark_dump_struct(Obj)                                                                                       \
 		ARKLIB_PRAGMA_PUSH                                                                                             \
