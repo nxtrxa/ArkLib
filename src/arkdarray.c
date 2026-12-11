@@ -34,18 +34,18 @@ ark_make_darray_fn (ark_allocator allocator_, sz capacity_, sz hdr_sz_, sz elem_
 	sz alloc_sz;
 
 	if (!ark_calc_alloc_size (&alloc_sz, hdr_sz_, capacity_, elem_sz_, alignment_)) {
-		return ark_unexpected (xda, ARK_DARRAY_ARITHMETIC_OVERFLOW, "allocation size overflows size_t");
+		return ark_unexpected (ARK_POINTER, ARK_DARRAY_ARITHMETIC_OVERFLOW, "allocation size overflows size_t");
 	}
 
 	ark_darray da = ark_allocator_alloc (allocator_, alloc_sz, alignment_);
 	if (!da) {
-		return ark_unexpected (xda, ARK_DARRAY_OUT_OF_MEMORY, "allocation failed");
+		return ark_unexpected (ARK_POINTER, ARK_DARRAY_OUT_OF_MEMORY, "allocation failed");
 	}
 
 	da->_allocator = allocator_;
 	da->_capacity  = capacity_;
 	da->_size	   = 0;
-	return ark_expected (xda, (u0*)da);
+	return ark_expected (ARK_POINTER, (u0*)da);
 }
 
 ARKEXPORT fault
@@ -124,9 +124,7 @@ ARKEXPORT fault ark_darray_vappend_back_fn (
 		$unlikely (ckd_add (&needed, (*da_)->_size, extra)) return ark_fault (ARK_DARRAY_ARITHMETIC_OVERFLOW);
 
 		if (needed > (*da_)->_capacity) {
-			ark_propagate_fault (
-				ark_darray_grow (da_, extra, arkstd_darray_growth_factor (), hdr_sz_, elem_sz_, alignment_)
-			);
+			ark_propagate_fault (ark_darray_grow (da_, extra, ARK_DARRAY_GROWTH_FACTOR, hdr_sz_, elem_sz_, alignment_));
 		}
 	}
 
@@ -172,9 +170,7 @@ ARKEXPORT fault ark_darray_vappend_front_fn (
 	if (grow_) {
 		$unlikely (ckd_add (&needed, (*da_)->_size, extra)) return ark_fault (ARK_DARRAY_ARITHMETIC_OVERFLOW);
 		if (needed > (*da_)->_capacity) {
-			ark_propagate_fault (
-				ark_darray_grow (da_, extra, arkstd_darray_growth_factor (), hdr_sz_, elem_sz_, alignment_)
-			);
+			ark_propagate_fault (ark_darray_grow (da_, extra, ARK_DARRAY_GROWTH_FACTOR, hdr_sz_, elem_sz_, alignment_));
 		}
 	}
 
@@ -204,7 +200,7 @@ ARKEXPORT fault ark_darray_insert_fn (
 
 	$unlikely ((*da_)->_size == (*da_)->_capacity) {
 		if (!grow_) return ark_fault (ARK_DARRAY_IS_FULL);
-		ark_propagate_fault (ark_darray_grow (da_, 1, arkstd_darray_growth_factor (), hdr_sz_, elem_sz_, alignment_));
+		ark_propagate_fault (ark_darray_grow (da_, 1, ARK_DARRAY_GROWTH_FACTOR, hdr_sz_, elem_sz_, alignment_));
 	}
 
 	if (at_ == 0) {

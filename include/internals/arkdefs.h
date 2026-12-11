@@ -445,9 +445,31 @@ ARK_BEGIN
 	#define get_dynamic_objsz ark_get_dynamic_objsz
 #endif
 
+#if ARKLIB_IS_CXX
+	#define ark_struct_interface_tag(Tag) Tag
+#else
+	#define ark_struct_interface_tag(Tag)
+#endif
+
+#define ark_struct_interface(Tag, Name, Attrs, Members...)                                                             \
+	union {                                                                                                            \
+		struct Attrs {                                                                                                 \
+			Members                                                                                                    \
+		};                                                                                                             \
+		struct Attrs ark_struct_interface_tag (Tag) {Members} Name;                                                    \
+	} Attrs
+
+
 typedef $fn (int, ark_compar_fn_t) (U0*, U0*);
 
+#define ark_todo()                                                                                                     \
+	do {                                                                                                               \
+		(u0) ark_eprintfn ("TODO: {}:{} {} implementation", $file, $line, $fnsig);                                     \
+		exit (EXIT_SUCCESS);                                                                                           \
+	} while (0)
+
 __decl_cold__ __decl_static_inline__ u0 ark_unused (...) { }
+
 
 ARK_END
 

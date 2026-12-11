@@ -147,7 +147,7 @@ typedef const ssize_t SZ;
 typedef size_t		  usz;
 typedef const size_t  USZ;
 
-typedef i64 fault;
+typedef i32 fault;
 typedef u32 flag_t;
 
 #endif /* ARK_INTERNALS_TYPES_H_ */

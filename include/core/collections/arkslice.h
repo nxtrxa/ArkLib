@@ -68,11 +68,12 @@ typedef ark_slice (u0_p) ark_slice;
 	({                                                                                                                 \
 		sz __lower_bound_ = LowerBound;                                                                                \
 		sz __upper_bound_ = UpperBound;                                                                                \
-		sz __sliced_	  = __upper_bound_ - __lower_bound_ + 1;                                                       \
+		sz __sliced_	  = __upper_bound_ - __lower_bound_;                                                           \
 		$assert_internal (                                                                                             \
 			__upper_bound_ < (BufferSz),                                                                               \
-			"ark_make_slice: upper bound overflows buffer's `" #Buffer "` size.\n\t`" #BufferSz "` < `" #UpperBound    \
-			"`"                                                                                                        \
+			"ark_make_slice: upper bound overflow buffer `" #Buffer "`.\n\tbuffer size is %ld but upper bound is %ld", \
+			BufferSz,                                                                                                  \
+			__upper_bound_                                                                                             \
 		);                                                                                                             \
 		(ark_slice_t (Typename)) {                                                                                     \
 			._data = (Buffer) + __lower_bound_,                                                                        \
@@ -87,6 +88,52 @@ typedef ark_slice (u0_p) ark_slice;
 		$assert_internal (__idx <= __slice_._size && "ark_slice_at: index out of bounds");                             \
 		__slice_._data[__idx];                                                                                         \
 	})
+
+#define ark_slice_windows(...)                                                                                         \
+	ark_pp_concat (__ark_slice_windows_, ark_pp_nargs (__VA_ARGS__)) (                                                 \
+		ark_pp_unique_id (__range_), ark_pp_unique_id (__slice_), __VA_ARGS__                                          \
+	)
+
+#define ark_slice_vwindows(...)                                                                                        \
+	__ark_slice_vwindows_ (ark_pp_unique_id (__range_), ark_pp_unique_id (__slice_), __VA_ARGS__)
+
+/*
+ *  ark_slice_windows
+ */
+#define __ark_slice_windows_3(r, sl, Window, Range, Slice)                                                             \
+	for (usz r = (Range); r != 0;)                                                                                     \
+		for (auto sl = (Slice); r != 0; r = 0)                                                                         \
+			for (const typeof (*sl._data)* Window = sl._data;                                                          \
+				 (sz)r <= sl._size && (const typeof (*sl._data)*)Window <= ark_slice_end (sl) - r;                     \
+				 ++Window)
+
+/*
+ *  ark_slice_windows
+ */
+#define __ark_slice_windows_4(r, sl, Window, Range, Array, Length)                                                     \
+	for (usz r = (Range); r != 0;)                                                                                     \
+		for (struct {                                                                                                  \
+				 sz					_size;                                                                             \
+				 typeof (*(Array))* _data;                                                                             \
+			 } sl = {(Length), (Array)};                                                                               \
+			 r != 0;                                                                                                   \
+			 r = 0)                                                                                                    \
+			for (const typeof (*sl._data)* Window = sl._data;                                                          \
+				 (sz)r <= sl._size && (const typeof (*sl._data)*)Window <= ark_slice_end (sl) - r;                     \
+				 ++Window)
+
+/*
+ *  ark_slice_vwindows
+ */
+#define __ark_slice_vwindows_(r, sl, Window, Range, Args)                                                              \
+	for (usz r = (Range); r != 0;)                                                                                     \
+		for (typeof (ark_pp_va_argn (1) (ark_pp_unwrap Args)) arr[ark_pp_nargs (ark_pp_unwrap Args)]                   \
+			 = {ark_pp_unwrap Args};                                                                                   \
+			 r != 0;                                                                                                   \
+			 r = 0)                                                                                                    \
+			for (const typeof (*arr)* Window = arr;                                                                    \
+				 r <= countof (arr) && (const typeof (*arr)*)Window <= arr + countof (arr) - r;                        \
+				 ++Window)
 
 ARK_END
 

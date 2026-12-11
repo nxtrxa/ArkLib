@@ -2,6 +2,7 @@
 #define ARKLIB_MATH_BITS_H_
 
 #import "__stddef_max_align_t.h"
+#import "arkdefs.h"
 
 #ifdef ARK_NAMESPACE
 	#define MATH_MAX_ALIGN		 ARK_MATH_MAX_ALIGN
@@ -25,21 +26,65 @@
 	#define mod				ark_math_mod
 #endif
 
-static constexpr auto ARK_MATH_MAX_ALIGN = alignof (max_align_t);
+static constexpr sz ARK_MATH_MAX_ALIGN = alignof (max_align_t);
 
 /* Min / Max Macros */
-#define ark_math_min(X, Y)                                                                                             \
+
+#define ark_math_min(...) ark_pp_concat (__ark_math_min_, ark_pp_nargs (__VA_ARGS__)) (__VA_ARGS__)
+#define ark_math_max(...) ark_pp_concat (__ark_math_max_, ark_pp_nargs (__VA_ARGS__)) (__VA_ARGS__)
+
+#define __ark_math_min_2(X, Y)                                                                                         \
 	({                                                                                                                 \
 		auto __x_ = (X);                                                                                               \
 		auto __y_ = (Y);                                                                                               \
 		(__x_ < __y_) ? __x_ : __y_;                                                                                   \
 	})
 
-#define ark_math_max(X, Y)                                                                                             \
+#define __ark_math_min_3(X, Y, Z)                                                                                      \
+	({                                                                                                                 \
+		auto __x_ = (X);                                                                                               \
+		auto __y_ = (Y);                                                                                               \
+		auto __z_ = (Z);                                                                                               \
+		__y_	  = (__x_ < __y_) ? __x_ : __y_;                                                                       \
+		(__y_ < __z_) ? __y_ : __z_;                                                                                   \
+	})
+
+#define __ark_math_min_4(X, Y, Z, W)                                                                                   \
+	({                                                                                                                 \
+		auto __x_ = (X);                                                                                               \
+		auto __y_ = (Y);                                                                                               \
+		auto __z_ = (Z);                                                                                               \
+		auto __w_ = (W);                                                                                               \
+		__x_	  = (__x_ < __y_) ? __x_ : __y_;                                                                       \
+		__x_	  = (__x_ < __z_) ? __x_ : __z_;                                                                       \
+		(__x_ < __w_) ? __x_ : __w_;                                                                                   \
+	})
+
+#define __ark_math_max_2(X, Y)                                                                                         \
 	({                                                                                                                 \
 		auto __x_ = (X);                                                                                               \
 		auto __y_ = (Y);                                                                                               \
 		(__x_ > __y_) ? __x_ : __y_;                                                                                   \
+	})
+
+#define __ark_math_max_3(X, Y, Z)                                                                                      \
+	({                                                                                                                 \
+		auto __x_ = (X);                                                                                               \
+		auto __y_ = (Y);                                                                                               \
+		auto __z_ = (Z);                                                                                               \
+		__x_	  = (__x_ > __y_) ? __x_ : __y_;                                                                       \
+		(__x_ > __z_) ? __x_ : __z_;                                                                                   \
+	})
+
+#define __ark_math_max_4(X, Y, Z, W)                                                                                   \
+	({                                                                                                                 \
+		auto __x_ = (X);                                                                                               \
+		auto __y_ = (Y);                                                                                               \
+		auto __z_ = (Z);                                                                                               \
+		auto __w_ = (W);                                                                                               \
+		__x_	  = (__x_ > __y_) ? __x_ : __y_;                                                                       \
+		__x_	  = (__x_ > __z_) ? __x_ : __z_;                                                                       \
+		(__x_ > __w_) ? __x_ : __w_;                                                                                   \
 	})
 
 /* Alignment and Power of Two Math */

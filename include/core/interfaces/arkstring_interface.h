@@ -44,28 +44,63 @@ ARK_BEGIN
 	#define strsplit_at			  ark_strsplit_at
 #endif
 
-#define ark_strfmt(S)  (ark_std_strings) (S)
-#define ark_dstrfmt(S) (ark_std_dstrings) (S)
+/*
+ *  helpers for stdio `printf` variants.
+ */
 
-#define ark_strcfmt(S)	"%*.s"
+/**
+ *  @name  `ark_strfmt`
+ *  @kind   function-macro (const)
+ *  @brief  expands to the len + str (%.*s) printf format syntax. The majorite of arklib
+ *          string types aren't granted to be nul-terminated. Therefore the "%.*s"
+ *          format allow to safely print the string.
+ *
+ *  @param   Str [arklib string type] : target string
+ **/
+#define ark_strfmt(Str) "%.*s"
+
+/**
+ *  @name  `ark_strarg`
+ *  @kind   function-macro
+ *  @brief  expands to the required data arguments of `ark_strfmt`.
+ *
+ *  @param   Str [arklib string type] : target string
+ **/
 #define ark_strarg(Str) (int)(Str)._len, (Str)._data
 
-#define ark_is_string_null(Str)		   (!(Str)._data || *(Str)._data == '\0')
-#define ark_is_string_empty(Str)	   ((Str)._len == 0)
-#define ark_is_string_initialized(Str) (!ark_is_string_null (Str) && !ark_is_string_empty (Str))
+#define ark_is_string_null(Str)	 ((Str)._data == nullptr)
+#define ark_is_string_empty(Str) ((Str)._len == 0)
 
 #define ark_null_string(StrType)                                                                                       \
 	((StrType) {                                                                                                       \
 		._data = nullptr,                                                                                              \
 	})
 
-#define ark_string_front(Str) (Str)._data[0]
-#define ark_string_back(Str)  (Str)._data[(Str)._len ? (Str)._len - 1 : 0]
+#define ark_string_front(Str)                                                                                          \
+	({                                                                                                                 \
+		auto __str_ = &(Str);                                                                                          \
+		$assert_internal (__str_->_data, "null string");                                                               \
+		__str_->data[0];                                                                                               \
+	})
+
+#define ark_string_back(Str)                                                                                           \
+	({                                                                                                                 \
+		auto __str_ = &(Str);                                                                                          \
+		$assert_internal (__str_->_data, "null string");                                                               \
+		$assert_internal (__str_->_len, "empty string");                                                               \
+		__str_->_data[__str_->_len ? __str_->_len - 1 : 0];                                                            \
+	})
 
 #define ark_string_begin(Str) (Str)._data
-#define ark_string_end(Str)	  ((Str)._data + (Str)._len)
 
-#define $in_string(Str)	  ARK_DEF_IN_MACRO ((Str), ark_string)
+#define ark_string_end(Str)                                                                                            \
+	({                                                                                                                 \
+		auto __str_ = &(Str);                                                                                          \
+		(__str_->_data + __str_->_len);                                                                                \
+	})
+
+#define $in_string(Str) ARK_DEF_IN_MACRO ((Str), ark_string)
+
 #define $from_string(Str) ARK_DEF_FROM_MACRO ((Str), ark_string)
 
 
@@ -96,11 +131,14 @@ ARK_BEGIN
 
 #define ark_strncomp(S1, S2, N)                                                                                        \
 	({                                                                                                                 \
+		auto __s1_ = &(S1), __s2_ = &(S2);                                                                             \
+		sz	 __n_	= (N);                                                                                             \
+		sz	 __n_	= ark_math_min (__s1_->_len, __s2->_len, __n_);                                                    \
 		bool __cmp_ = false;                                                                                           \
-		if (ark_is_string_null (S1) || ark_is_string_null (S2)) {                                                      \
-			__cmp_ = (ark_is_string_null (S1) && ark_is_string_null (S2));                                             \
+		if (ark_is_string_null (__s1_) && ark_is_string_null (__s2_)) {                                                \
+			__cmp_ = true;                                                                                             \
 		} else {                                                                                                       \
-			__cmp_ = (ARK_MEMCMP (S1._data, S2._data, N) == 0);                                                        \
+			__cmp_ = (ARK_MEMCMP (__s1_._data, __s2_._data, __n_) == 0);                                               \
 		}                                                                                                              \
 		__cmp_;                                                                                                        \
 	})
@@ -121,8 +159,8 @@ ARK_BEGIN
 
 
 #define ARK_UTF8_STRING_FUNCTIONS_PROTOTYPES(StrType)                                                                  \
-	ARK_STRRCHOP_PROT (StrType)                                                                                        \
 	ARK_STRLCHOP_PROT (StrType)                                                                                        \
+	ARK_STRRCHOP_PROT (StrType)                                                                                        \
 	ARK_STRPCHOP_PROT (StrType)                                                                                        \
 	ARK_STRDCHOP_PROT (StrType)                                                                                        \
 	ARK_STRLTRIM_PROT (StrType)                                                                                        \
@@ -143,13 +181,13 @@ ARK_BEGIN
 	ARKAPI __decl_overloadable__ ark_string_view ark_strrchop (StrType* __noalias__ s_, sz n_) __attr_noexcept__;
 
 #define ARK_STRPCHOP_PROT(StrType)                                                                                     \
-	ARKAPI __decl_overloadable__ ark_string_view ark_strdchop (StrType* __noalias__ s_, Char delim_) __attr_noexcept__;
+	ARKAPI __decl_overloadable__ ark_string_view ark_strpchop (StrType* __noalias__ s_, Char delim_) __attr_noexcept__;
 
 #define ARK_STRDCHOP_PROT(StrType)                                                                                     \
-	ARKAPI __decl_overloadable__ ark_string_view ark_strpchop (StrType* __noalias__ s_, ark_string_view patt_)         \
+	ARKAPI __decl_overloadable__ ark_string_view ark_strdchop (StrType* __noalias__ s_, ark_string_view patt_)         \
 		__attr_noexcept__;                                                                                             \
                                                                                                                        \
-	ARKAPI __decl_overloadable__ __decl_flatten__ ark_string_view ark_strpchop (                                       \
+	ARKAPI __decl_overloadable__ __decl_flatten__ ark_string_view ark_strdchop (                                       \
 		StrType* __noalias__ s_, CString __noalias__ patt_                                                             \
 	) __attr_noexcept__;
 

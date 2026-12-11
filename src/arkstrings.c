@@ -1,4 +1,5 @@
 #import <ctype.h>
+#include <wchar.h>
 
 #import "algorithms/bmh.h"
 #import "allocators/arkarena_allocator.h"
@@ -23,107 +24,107 @@ ARKLIB_PRAGMA_IGNORE ("-Wreturn-type")
  * INTERNAL API IMPLEMENTATION
  */
 
-#define expand(Str) (cstring*)&(Str)->_data, &s_->_len
+#define expand(Str) (cstring*)&(Str)->_data, &_s->_len
 
 ARKINTERNAL
-ark_expect (STRADUP, cstring __nullable__) __stradup_ (
-	ark_allocator allocator_, CString __noalias__ cstr_, sz len_, sz cap_
+ark_expect (STRADUP, cstring __nullable__) stradup (
+	ark_allocator _allocator, CString __noalias__ _cstr, sz _len, sz cap_
 ) {
-	cstring s_ = ark_allocator_calloc (allocator_, cap_, 1);
-	if (!s_) return ark_unexpected (STRADUP, ARK_STRING_OUT_OF_MEMORY);
-	ARK_MEMCPY (s_, cstr_, len_);
-	return ark_expected (STRADUP, s_);
+	cstring _s = ark_allocator_calloc (_allocator, cap_, 1);
+	if (!_s) return ark_unexpected (STRADUP, ARK_STRING_OUT_OF_MEMORY);
+	ARK_MEMCPY (_s, _cstr, _len);
+	return ark_expected (STRADUP, _s);
 }
 
-ARKINTERNAL __decl_inline__ u0 __strtolower_ (cstring __noalias__ s_, sz len_) {
-	$for (i, len_) {
-		s_[i] = tolower ((uchar)s_[i]);
+ARKINTERNAL __decl_inline__ u0 strtolower (cstring __noalias__ _s, sz _len) {
+	$for (i, _len) {
+		_s[i] = tolower ((uchar)_s[i]);
 	}
 }
 
-ARKINTERNAL __decl_inline__ u0 __strtoupper_ (cstring __noalias__ s_, sz len_) {
-	$for (i, len_) {
-		s_[i] = toupper ((uchar)s_[i]);
+ARKINTERNAL __decl_inline__ u0 strtoupper (cstring __noalias__ _s, sz _len) {
+	$for (i, _len) {
+		_s[i] = toupper ((uchar)_s[i]);
 	}
 }
 
-ARKINTERNAL __decl_inline__ ark_string_view __strlchop_ (CString* __noalias__ s_, sz* __noalias__ len_, sz n_) {
-	n_	   = ark_math_min (*len_, n_);
-	*s_	  += n_;
-	*len_ -= n_;
-	return (ark_string_view) {._data = *s_ - n_, ._len = n_};
+ARKINTERNAL __decl_inline__ ark_string_view strlchop (CString* __noalias__ _s, sz* __noalias__ _len, sz _n) {
+	_n	   = ark_math_min (*_len, _n);
+	*_s	  += _n;
+	*_len -= _n;
+	return (ark_string_view) {._data = *_s - _n, ._len = _n};
 }
 
-ARKINTERNAL __decl_inline__ ark_string_view __strlchop_owned_ (cstring* __noalias__ s_, sz* __noalias__ len_, sz n_) {
-	n_ = ark_math_min (*len_, n_);
-	ARK_MEMMOVE (*s_, *s_ + n_, *len_);
-	*len_ -= n_;
-	return (ark_string_view) {._data = *s_ - n_, ._len = n_};
+ARKINTERNAL __decl_inline__ ark_string_view strlchop_owned (cstring* __noalias__ _s, sz* __noalias__ _len, sz _n) {
+	_n = ark_math_min (*_len, _n);
+	ARK_MEMMOVE (*_s, *_s + _n, *_len);
+	*_len -= _n;
+	return (ark_string_view) {._data = *_s - _n, ._len = _n};
 }
 
-ARKINTERNAL __decl_inline__ ark_string_view __strrchop_ (cstring* __noalias__ s_, sz* __noalias__ len_, sz n_) {
-	n_	   = ark_math_min (*len_, n_);
-	*len_ -= n_;
-	return (ark_string_view) {._data = *s_ + *len_, ._len = n_};
+ARKINTERNAL __decl_inline__ ark_string_view strrchop (cstring* __noalias__ _s, sz* __noalias__ _len, sz _n) {
+	_n	   = ark_math_min (*_len, _n);
+	*_len -= _n;
+	return (ark_string_view) {._data = *_s + *_len, ._len = _n};
 }
 
-ARKINTERNAL __decl_inline__ ark_string_view __strdchop_ (cstring* __noalias__ s_, sz* __noalias__ len_, Char delim_) {
-	sz		  len = *len_;
-	Char*	  p	  = ARK_MEMCHR (*s_, delim_, len);
-	ptrdiff_t pos = p ? (ptrdiff_t)(p - *s_) : len;
-	*len_		  = pos;
-	return (ark_string_view) {._data = *s_ + pos, ._len = len - pos};
+ARKINTERNAL __decl_inline__ ark_string_view strdchop (cstring* __nonnull__ _s, sz* __noalias__ _len, Char _delim) {
+	sz		  len = *_len;
+	Char*	  p	  = ARK_MEMCHR (*_s, _delim, len);
+	ptrdiff_t pos = p ? (ptrdiff_t)(p - *_s) : len;
+	*_len		  = pos;
+	return (ark_string_view) {._data = *_s + pos, ._len = len - pos};
 }
 
 ARKINTERNAL __decl_inline__ ark_string_view
-__strpchop_ (cstring* __noalias__ s_, sz* __noalias__ slen_, CString __noalias__ patt_, sz plen_) {
+strpchop (cstring* __nonnull__ _s, sz* __noalias__ slen_, CString __noalias__ _patt, sz plen_) {
 	sz offset = 0;
 	sz len	  = *slen_;
 	while (offset < len) {
-		if (strncmp (*s_ + offset, patt_, plen_) == 0) {
+		if (strncmp (*_s + offset, _patt, plen_) == 0) {
 			*slen_ = offset;
-			return (ark_string_view) {._data = *s_ + offset + plen_, ._len = len - offset - plen_};
+			return (ark_string_view) {._data = *_s + offset + plen_, ._len = len - offset - plen_};
 		}
 		offset++;
 	}
 	return ark_null_string (ark_string_view);
 }
 
-ARKINTERNAL __decl_inline__ u0 __strltrim_ (cstring* __noalias__ s_, sz* __noalias__ len_) {
+ARKINTERNAL __decl_inline__ u0 strltrim (cstring* __noalias__ _s, sz* __noalias__ _len) {
 	sz i = 0;
-	while (i < *len_ && isspace ((uchar)(*s_)[i])) {
+	while (i < *_len && isspace ((uchar)(*_s)[i])) {
 		i++;
 	}
-	*s_	  += i;
-	*len_ -= i;
+	*_s	  += i;
+	*_len -= i;
 }
 
-ARKINTERNAL __decl_inline__ u0 __strltrim_owned_ (cstring* __noalias__ s_, sz* __noalias__ len_) {
+ARKINTERNAL __decl_inline__ u0 strltrim_owned (cstring* __noalias__ _s, sz* __noalias__ _len) {
 	sz i = 0;
-	while (i < *len_ && isspace ((uchar)(*s_)[i])) {
-		i++;
-	}
-	if (i) {
-		*len_ -= i;
-		ARK_MEMMOVE (*s_, *s_ + i, *len_);
-	}
-}
-
-ARKINTERNAL __decl_inline__ u0 __strrtrim_ (cstring* __noalias__ s_, sz* __noalias__ len_) {
-	sz i = 0;
-	while (i < *len_ && isspace ((uchar)(*s_)[i])) {
+	while (i < *_len && isspace ((uchar)(*_s)[i])) {
 		i++;
 	}
 	if (i) {
-		*len_ -= i + 1;
+		*_len -= i;
+		ARK_MEMMOVE (*_s, *_s + i, *_len);
 	}
 }
 
-ARKINTERNAL __decl_inline__ Char* __strflo_ (cstring haystack_, sz hlen_, CString needle_, sz nlen_) {
-	sz offset = hlen_ + nlen_;
+ARKINTERNAL __decl_inline__ u0 strrtrim (cstring* __noalias__ _s, sz* __noalias__ _len) {
+	sz i = 0;
+	while (i < *_len && isspace ((uchar)(*_s)[i])) {
+		i++;
+	}
+	if (i) {
+		*_len -= i + 1;
+	}
+}
+
+ARKINTERNAL __decl_inline__ Char* strflo (cstring _haystack, sz _hlen, CString _needle, sz _nlen) {
+	sz offset = _hlen + _nlen;
 	while (offset) {
-		if (ARK_STRNCMP (haystack_ + offset, needle_, nlen_) == 0) {
-			return haystack_ + offset;
+		if (ARK_STRNCMP (_haystack + offset, _needle, _nlen) == 0) {
+			return _haystack + offset;
 		}
 		offset--;
 	}
@@ -131,13 +132,13 @@ ARKINTERNAL __decl_inline__ Char* __strflo_ (cstring haystack_, sz hlen_, CStrin
 }
 
 ARKINTERNAL __decl_inline__ Char*
-__strfno_from_right_ (cstring __noalias__ haystack_, sz hlen_, CString __noalias__ needle_, sz nlen_, sz nth_) {
-	sz offset = hlen_ + nlen_;
+strfno_fr (cstring __noalias__ _haystack, sz _hlen, CString __noalias__ _needle, sz _nlen, sz _nth) {
+	sz offset = _hlen + _nlen;
 	sz occs	  = 0;
 	while (offset) {
-		if (ARK_STRNCMP (haystack_ + offset, needle_, nlen_) == 0) {
-			if (occs == nth_) {
-				return haystack_ + offset;
+		if (ARK_STRNCMP (_haystack + offset, _needle, _nlen) == 0) {
+			if (occs == _nth) {
+				return _haystack + offset;
 			}
 			occs++;
 		}
@@ -147,13 +148,13 @@ __strfno_from_right_ (cstring __noalias__ haystack_, sz hlen_, CString __noalias
 }
 
 ARKINTERNAL __decl_inline__ Char*
-__strfno_from_left_ (cstring __noalias__ haystack_, sz hlen_, CString __noalias__ needle_, sz nlen_, sz nth_) {
+strfno_fl (cstring __noalias__ _haystack, sz _hlen, CString __noalias__ _needle, sz _nlen, sz _nth) {
 	sz offset = 0;
 	sz occs	  = 0;
-	while (offset < hlen_ + nlen_) {
-		if (ARK_STRNCMP (haystack_ + offset, needle_, nlen_) == 0) {
-			if (occs == nth_) {
-				return haystack_ + offset;
+	while (offset < _hlen + _nlen) {
+		if (ARK_STRNCMP (_haystack + offset, _needle, _nlen) == 0) {
+			if (occs == _nth) {
+				return _haystack + offset;
 			}
 			occs++;
 		}
@@ -174,40 +175,40 @@ static constexpr f64 STRING_SHRINK_THRESHOLD = 0.3;
 #define STRSHRINK(Str_) ((Str_)->_capacity * STRING_SHRINK_FACTOR)
 
 ARKEXPORT __decl_overloadable__ ark_expect_string
-ark_make_string (ark_allocator allocator_, CString __noalias__ cstr_, sz len_, sz cap_) {
-	$assert_internal (cstr_, "null C string");
-	$assert_internal (len_ > 0, "LEN represents the size of CSTR");
+ark_make_string (ark_allocator _allocator, CString __noalias__ _cstr, sz _len, sz cap_) {
+	$assert_internal (_cstr, "null C string");
+	$assert_internal (_len > 0, "LEN represents the size of CSTR");
 	$assert_internal (cap_ > 0, "CAP is the total size in bytes to be allocatoed");
 
-	cap_		 = ark_math_max (cap_, len_ + 1);
-	cstring data = ark_propagate_unexpected (ARK_STRING, __stradup_ (allocator_, cstr_, len_, cap_));
+	cap_		 = ark_math_max (cap_, _len + 1);
+	cstring data = ark_propagate_unexpected (ARK_STRING, stradup (_allocator, _cstr, _len, cap_));
 	return ark_expected (
-		ARK_STRING, (ark_string) {._data = data, ._allocator = allocator_, ._len = len_, ._capacity = cap_}
+		ARK_STRING, (ark_string) {._data = data, ._allocator = _allocator, ._len = _len, ._capacity = cap_}
 	);
 }
 
-ARKEXPORT u0 ark_destroy_string_fn (ark_string* __noalias__ s_) {
-	ark_allocator_dealloc (s_->_allocator, s_->_data);
-	*s_ = (ark_string) {};
+ARKEXPORT u0 ark_destroy_string_fn (ark_string* __noalias__ _s) {
+	ark_allocator_dealloc (_s->_allocator, _s->_data);
+	*_s = (ark_string) {};
 }
 
-ARKEXPORT fault ark_strreserve (ark_string* __noalias__ s_, sz new_cap_) {
-	cstring data = ark_allocator_calloc (s_->_allocator, new_cap_, 1);
+ARKEXPORT fault ark_strreserve (ark_string* __noalias__ _s, sz new_cap_) {
+	cstring data = ark_allocator_calloc (_s->_allocator, new_cap_, 1);
 	if (!data) ark_fault (ARK_STRING_OUT_OF_MEMORY);
 
-	ARK_MEMMOVE (data, s_->_data, ark_math_min (new_cap_, s_->_len));
-	ark_allocator_dealloc (s_->_allocator, s_->_data);
-	s_->_data	  = data;
-	s_->_capacity = new_cap_;
+	ARK_MEMMOVE (data, _s->_data, ark_math_min (new_cap_, _s->_len));
+	ark_allocator_dealloc (_s->_allocator, _s->_data);
+	_s->_data	  = data;
+	_s->_capacity = new_cap_;
 	return $SUCCESS;
 }
 
-ARKEXPORT fault ark_strtrunc (ark_string* __noalias__ s_) {
-	if (s_->_capacity >= s_->_len + 1) {
-		s_->_data[s_->_len] = '\0';
+ARKEXPORT fault ark_strtrunc (ark_string* __noalias__ _s) {
+	if (_s->_capacity >= _s->_len + 1) {
+		_s->_data[_s->_len] = '\0';
 		return $SUCCESS;
 	} else {
-		return ark_strrappend_back (s_, (Char)'\0');
+		return ark_strrappend_back (_s, (Char)'\0');
 	}
 }
 
@@ -219,9 +220,8 @@ ark_strcopy (ark_string* __noalias__ dest_, ark_string_view src_) {
 		return dest_;
 	} else {
 		ark_strreserve (dest_, src_._len + 1);
-		cstring data	 = $catch_discard (__stradup_ (dest_->_allocator, src_._data, src_._len, src_._len + 1), {
-			return nullptr;
-		});
+		cstring data
+			= $catch_discard (stradup (dest_->_allocator, src_._data, src_._len, src_._len + 1), { return nullptr; });
 		dest_->_data	 = ARK_STRCPY (data, src_._data);
 		dest_->_capacity = src_._len + 1;
 		dest_->_len		 = src_._len;
@@ -238,7 +238,7 @@ ark_strcopy (ark_string* __noalias__ dest_, CString __noalias__ src_) {
 		return dest_;
 	} else {
 		ark_strreserve (dest_, src_len + 1);
-		cstring data = $catch_discard (__stradup_ (dest_->_allocator, src_, src_len, src_len + 1), { return nullptr; });
+		cstring data = $catch_discard (stradup (dest_->_allocator, src_, src_len, src_len + 1), { return nullptr; });
 		dest_->_data = ARK_STRCPY (data, src_);
 		dest_->_capacity = src_len + 1;
 		dest_->_len		 = src_len;
@@ -247,200 +247,192 @@ ark_strcopy (ark_string* __noalias__ dest_, CString __noalias__ src_) {
 }
 
 ARKEXPORT __decl_overloadable__ ark_string* __nullable__
-ark_strncopy (ark_string* __noalias__ dest_, CString __noalias__ src_, sz n_) {
+ark_strncopy (ark_string* __noalias__ dest_, CString __noalias__ src_, sz _n) {
 	sz src_len = ARK_STRLEN (src_);
-	n_		   = ark_math_min (src_len, n_);
-	if (dest_->_capacity >= n_ + 1) {
-		ARK_MEMCPY (dest_->_data, src_, n_);
-		dest_->_len = n_;
+	_n		   = ark_math_min (src_len, _n);
+	if (dest_->_capacity >= _n + 1) {
+		ARK_MEMCPY (dest_->_data, src_, _n);
+		dest_->_len = _n;
 		return dest_;
 	} else {
-		ark_strreserve (dest_, n_ + 1);
-		cstring data	 = $catch_discard (__stradup_ (dest_->_allocator, src_, n_, n_ + 1), { return nullptr; });
+		ark_strreserve (dest_, _n + 1);
+		cstring data	 = $catch_discard (stradup (dest_->_allocator, src_, _n, _n + 1), { return nullptr; });
 		dest_->_data	 = ARK_STRCPY (data, src_);
-		dest_->_capacity = n_ + 1;
-		dest_->_len		 = n_;
+		dest_->_capacity = _n + 1;
+		dest_->_len		 = _n;
 		return dest_;
 	}
 }
 
-ARKEXPORT __decl_overloadable__ fault ark_strrappend_back (ark_string* __noalias__ s_, ark_string_view src_) {
-	if (s_->_len > s_->_capacity - src_._len) {
-		sz needed = ark_math_max (s_->_capacity + src_._len, STRGROW (s_));
-		ark_propagate_fault (ark_strreserve (s_, needed));
+ARKEXPORT __decl_overloadable__ fault ark_strrappend_back (ark_string* __noalias__ _s, ark_string_view src_) {
+	if (_s->_len > _s->_capacity - src_._len) {
+		sz needed = ark_math_max (_s->_capacity + src_._len, STRGROW (_s));
+		ark_propagate_fault (ark_strreserve (_s, needed));
 	}
-	ARK_MEMCPY (ark_string_end (*s_), src_._data, src_._len);
-	s_->_len += src_._len;
+	ARK_MEMCPY (ark_string_end (*_s), src_._data, src_._len);
+	_s->_len += src_._len;
 	return $SUCCESS;
 }
 
-ARKEXPORT __decl_overloadable__ fault ark_strrappend_back (ark_string* __noalias__ s_, CString __noalias__ src_) {
+ARKEXPORT __decl_overloadable__ fault ark_strrappend_back (ark_string* __noalias__ _s, CString __noalias__ src_) {
 	sz src_len = ARK_STRLEN (src_);
-	if (s_->_len > s_->_capacity - src_len) {
-		sz needed = ark_math_max (s_->_capacity + src_len, STRGROW (s_));
-		ark_propagate_fault (ark_strreserve (s_, needed));
+	if (_s->_len > _s->_capacity - src_len) {
+		sz needed = ark_math_max (_s->_capacity + src_len, STRGROW (_s));
+		ark_propagate_fault (ark_strreserve (_s, needed));
 	}
-	ARK_MEMCPY (ark_string_end (*s_), src_, src_len);
-	s_->_len += src_len;
+	ARK_MEMCPY (ark_string_end (*_s), src_, src_len);
+	_s->_len += src_len;
 	return $SUCCESS;
 }
 
-ARKEXPORT __decl_overloadable__ fault ark_strrappend_back (ark_string* __noalias__ s_, Char src_) {
-	if (s_->_len > s_->_capacity - 1) {
-		ark_propagate_fault (ark_strreserve (s_, STRGROW (s_)));
+ARKEXPORT __decl_overloadable__ fault ark_strrappend_back (ark_string* __noalias__ _s, Char src_) {
+	if (_s->_len > _s->_capacity - 1) {
+		ark_propagate_fault (ark_strreserve (_s, STRGROW (_s)));
 	}
-	s_->_data[s_->_len++] = src_;
+	_s->_data[_s->_len++] = src_;
 	return $SUCCESS;
 }
 
 
-ARKEXPORT __decl_overloadable__ fault ark_strrappend_front (ark_string* __noalias__ s_, ark_string_view src_) {
-	if (s_->_len > s_->_capacity - src_._len) {
-		sz needed = ark_math_max (s_->_capacity + src_._len, STRGROW (s_));
-		ark_propagate_fault (ark_strreserve (s_, needed));
+ARKEXPORT __decl_overloadable__ fault ark_strrappend_front (ark_string* __noalias__ _s, ark_string_view src_) {
+	if (_s->_len > _s->_capacity - src_._len) {
+		sz needed = ark_math_max (_s->_capacity + src_._len, STRGROW (_s));
+		ark_propagate_fault (ark_strreserve (_s, needed));
 	}
-	ARK_MEMMOVE (s_->_data + src_._len, s_->_data, s_->_len);
-	ARK_MEMCPY (s_->_data, src_._data, src_._len);
-	s_->_len += src_._len;
+	ARK_MEMMOVE (_s->_data + src_._len, _s->_data, _s->_len);
+	ARK_MEMCPY (_s->_data, src_._data, src_._len);
+	_s->_len += src_._len;
 	return $SUCCESS;
 }
 
-ARKEXPORT __decl_overloadable__ fault ark_strrappend_front (ark_string* __noalias__ s_, CString __noalias__ src_) {
+ARKEXPORT __decl_overloadable__ fault ark_strrappend_front (ark_string* __noalias__ _s, CString __noalias__ src_) {
 	sz src_len = ARK_STRLEN (src_);
-	if (s_->_len > s_->_capacity - src_len) {
-		sz needed = ark_math_max (s_->_capacity + src_len, STRGROW (s_));
-		ark_propagate_fault (ark_strreserve (s_, needed));
+	if (_s->_len > _s->_capacity - src_len) {
+		sz needed = ark_math_max (_s->_capacity + src_len, STRGROW (_s));
+		ark_propagate_fault (ark_strreserve (_s, needed));
 	}
-	ARK_MEMMOVE (s_->_data + src_len, s_->_data, s_->_len);
-	ARK_MEMCPY (s_->_data, src_, src_len);
-	s_->_len += src_len;
+	ARK_MEMMOVE (_s->_data + src_len, _s->_data, _s->_len);
+	ARK_MEMCPY (_s->_data, src_, src_len);
+	_s->_len += src_len;
 	return $SUCCESS;
 }
 
-ARKEXPORT __decl_overloadable__ fault ark_strrappend_front (ark_string* __noalias__ s_, Char src_) {
-	if (s_->_len > s_->_capacity - 1) {
-		ark_propagate_fault (ark_strreserve (s_, STRGROW (s_)));
+ARKEXPORT __decl_overloadable__ fault ark_strrappend_front (ark_string* __noalias__ _s, Char src_) {
+	if (_s->_len > _s->_capacity - 1) {
+		ark_propagate_fault (ark_strreserve (_s, STRGROW (_s)));
 	}
-	ARK_MEMMOVE (s_->_data + 1, s_->_data, s_->_len);
-	s_->_data[0] = src_;
-	s_->_len++;
+	ARK_MEMMOVE (_s->_data + 1, _s->_data, _s->_len);
+	_s->_data[0] = src_;
+	_s->_len++;
 	return $SUCCESS;
 }
 
-ARKEXPORT u0 ark_strerase_back (ark_string* __noalias__ s_, sz n_) {
-	if (!s_->_len) return;
-	n_		  = ark_math_min (s_->_len, n_);
-	s_->_len -= n_;
-	ARK_MEMSET (s_->_data + s_->_len, 0, n_);
+ARKEXPORT u0 ark_strerase_back (ark_string* __noalias__ _s, sz _n) {
+	if (!_s->_len) return;
+	_n		  = ark_math_min (_s->_len, _n);
+	_s->_len -= _n;
+	ARK_MEMSET (_s->_data + _s->_len, 0, _n);
 }
 
-ARKEXPORT u0 ark_strerase_front (ark_string* __noalias__ s_, sz n_) {
-	if (!s_->_len) return;
-	n_		  = ark_math_min (s_->_len, n_);
-	s_->_len -= n_;
-	ARK_MEMSET (s_->_data, 0, n_);
+ARKEXPORT u0 ark_strerase_front (ark_string* __noalias__ _s, sz _n) {
+	if (!_s->_len) return;
+	_n		  = ark_math_min (_s->_len, _n);
+	_s->_len -= _n;
+	ARK_MEMSET (_s->_data, 0, _n);
 }
 
 
-ARKEXPORT u0 ark_strtolower (ark_string* __noalias__ s_) {
-	return __strtolower_ (s_->_data, s_->_len);
+ARKEXPORT u0 ark_strtolower (ark_string* __noalias__ _s) {
+	return strtolower (_s->_data, _s->_len);
 }
 
-ARKEXPORT u0 ark_strtoupper (ark_string* __noalias__ s_) {
-	return __strtoupper_ (s_->_data, s_->_len);
+ARKEXPORT u0 ark_strtoupper (ark_string* __noalias__ _s) {
+	return strtoupper (_s->_data, _s->_len);
 }
 
-ARKEXPORT __decl_overloadable__ ark_string_view ark_strlchop (ark_string* __noalias__ s_, sz n_) {
-	return __strlchop_owned_ (expand (s_), n_);
+ARKEXPORT __decl_overloadable__ ark_string_view ark_strlchop (ark_string* __noalias__ _s, sz _n) {
+	return strlchop_owned (expand (_s), _n);
 }
 
-ARKEXPORT __decl_overloadable__ ark_string_view ark_strrchop (ark_string* __noalias__ s_, sz n_) {
-	return __strrchop_ (expand (s_), n_);
+ARKEXPORT __decl_overloadable__ ark_string_view ark_strrchop (ark_string* __noalias__ _s, sz _n) {
+	return strrchop (expand (_s), _n);
 }
 
-ARKEXPORT __decl_overloadable__ ark_string_view ark_strdchop (ark_string* __noalias__ s_, Char delim_) {
-	return __strdchop_ (expand (s_), delim_);
+ARKEXPORT __decl_overloadable__ ark_string_view ark_strdchop (ark_string* __noalias__ _s, Char _delim) {
+	return strdchop (expand (_s), _delim);
 }
 
-ARKAPI __decl_overloadable__ ark_string_view ark_strpchop (ark_string* __noalias__ s_, ark_string_view patt_) {
-	return __strpchop_ (expand (s_), patt_._data, patt_._len);
+ARKAPI __decl_overloadable__ ark_string_view ark_strpchop (ark_string* __noalias__ _s, ark_string_view _patt) {
+	return strpchop (expand (_s), _patt._data, _patt._len);
 }
 
-ARKAPI __decl_overloadable__ ark_string_view ark_strpchop (ark_string* __noalias__ s_, CString __nonnull__ patt_) {
-	return __strpchop_ (&(s_)->_data, &s_->_len, patt_, ARK_STRLEN (patt_));
+ARKAPI __decl_overloadable__ ark_string_view ark_strpchop (ark_string* __noalias__ _s, CString __nonnull__ _patt) {
+	return strpchop (&(_s)->_data, &_s->_len, _patt, ARK_STRLEN (_patt));
 }
-ARKEXPORT __decl_overloadable__ u0 ark_strltrim (ark_string* __noalias__ s_) {
-	__strltrim_owned_ (expand (s_));
-}
-
-ARKEXPORT __decl_overloadable__ u0 ark_strrtrim (ark_string* __noalias__ s_) {
-	__strrtrim_ (expand (s_));
+ARKEXPORT __decl_overloadable__ u0 ark_strltrim (ark_string* __noalias__ _s) {
+	strltrim_owned (expand (_s));
 }
 
-ARKEXPORT __decl_overloadable__ u0 ark_strtrim (ark_string* __noalias__ s_) {
-	__strltrim_owned_ (expand (s_));
-	__strrtrim_ (expand (s_));
+ARKEXPORT __decl_overloadable__ u0 ark_strrtrim (ark_string* __noalias__ _s) {
+	strrtrim (expand (_s));
 }
 
-ARKEXPORT __decl_overloadable__ Char* ark_strffo (ark_string haystack_, ark_string needle_) {
-	return ARK_STRSTR (haystack_._data, needle_._data);
+ARKEXPORT __decl_overloadable__ u0 ark_strtrim (ark_string* __noalias__ _s) {
+	strltrim_owned (expand (_s));
+	strrtrim (expand (_s));
 }
 
-ARKEXPORT __decl_overloadable__ Char* ark_strffo (ark_string haystack_, CString __nonnull__ needle_) {
-	return ARK_STRSTR (haystack_._data, needle_);
+ARKEXPORT __decl_overloadable__ Char* ark_strffo (ark_string _haystack, ark_string _needle) {
+	return ARK_STRSTR (_haystack._data, _needle._data);
 }
 
-ARKEXPORT __decl_overloadable__ Char* ark_strffo (ark_string haystack_, Char needle_) {
-	return ARK_INDEX (haystack_._data, needle_);
+ARKEXPORT __decl_overloadable__ Char* ark_strffo (ark_string _haystack, CString __nonnull__ _needle) {
+	return ARK_STRSTR (_haystack._data, _needle);
 }
 
-ARKEXPORT __decl_overloadable__ Char* ark_strflo (ark_string haystack_, ark_string needle_) {
-	return __strflo_ (haystack_._data, haystack_._len, needle_._data, needle_._len);
+ARKEXPORT __decl_overloadable__ Char* ark_strffo (ark_string _haystack, Char _needle) {
+	return ARK_INDEX (_haystack._data, _needle);
 }
 
-ARKEXPORT __decl_overloadable__ __decl_flatten__ Char* ark_strflo (ark_string haystack_, CString __nonnull__ needle_) {
-	return __strflo_ (haystack_._data, haystack_._len, needle_, ARK_STRLEN (needle_));
+ARKEXPORT __decl_overloadable__ Char* ark_strflo (ark_string _haystack, ark_string _needle) {
+	return strflo (_haystack._data, _haystack._len, _needle._data, _needle._len);
 }
 
-ARKEXPORT __decl_overloadable__ Char* ark_strflo (ark_string haystack_, Char needle_) {
-	return ARK_RINDEX (haystack_._data, needle_);
+ARKEXPORT __decl_overloadable__ __decl_flatten__ Char* ark_strflo (ark_string _haystack, CString __nonnull__ _needle) {
+	return strflo (_haystack._data, _haystack._len, _needle, ARK_STRLEN (_needle));
 }
 
-ARKEXPORT __decl_overloadable__ Char* ark_strfno (ark_string haystack_, ark_string needle_, i64 nth_) {
-	if (nth_ < 0) {
-		return __strfno_from_left_ (
-			haystack_._data, haystack_._len, needle_._data, needle_._len, ark_math_mod (sz, nth_)
-		);
+ARKEXPORT __decl_overloadable__ Char* ark_strflo (ark_string _haystack, Char _needle) {
+	return ARK_RINDEX (_haystack._data, _needle);
+}
+
+ARKEXPORT __decl_overloadable__ Char* ark_strfno (ark_string _haystack, ark_string _needle, sz _nth) {
+	if (_nth < 0) {
+		return strfno_fl (_haystack._data, _haystack._len, _needle._data, _needle._len, ark_math_mod (_nth));
 	} else {
-		return __strfno_from_right_ (
-			haystack_._data, haystack_._len, needle_._data, needle_._len, ark_math_mod (sz, nth_)
-		);
+		return strfno_fr (_haystack._data, _haystack._len, _needle._data, _needle._len, ark_math_mod (_nth));
 	}
 }
 
-ARKEXPORT __decl_overloadable__ Char* ark_strfno (ark_string haystack_, CString __noalias__ needle_, sz nth_) {
-	if (nth_ < 0) {
-		return __strfno_from_left_ (
-			haystack_._data, haystack_._len, needle_, ARK_STRLEN (needle_), ark_math_mod (sz, nth_)
-		);
+ARKEXPORT __decl_overloadable__ Char* ark_strfno (ark_string _haystack, CString __noalias__ _needle, sz _nth) {
+	if (_nth < 0) {
+		return strfno_fl (_haystack._data, _haystack._len, _needle, ARK_STRLEN (_needle), ark_math_mod (sz, _nth));
 	} else {
-		return __strfno_from_right_ (
-			haystack_._data, haystack_._len, needle_, ARK_STRLEN (needle_), ark_math_mod (sz, nth_)
-		);
+		return strfno_fr (_haystack._data, _haystack._len, _needle, ARK_STRLEN (_needle), ark_math_mod (sz, _nth));
 	}
 }
 
-ARKEXPORT __decl_overloadable__ __decl_flatten__ Char* ark_strfno (ark_string haystack_, Char needle_, sz nth_) { }
+ARKEXPORT __decl_overloadable__ __decl_flatten__ Char* ark_strfno (ark_string _haystack, Char _needle, sz _nth) { }
 
 
 ARKEXPORT __decl_overloadable__ __decl_nodiscard__ ark_string
-ark_strconcat_fn (ark_allocator allocator_, ark_string s1_, ark_string s2_, ...) { }
+ark_strconcat_fn (ark_allocator _allocator, ark_string s1_, ark_string s2_, ...) { }
 
 ARKEXPORT __decl_overloadable__ __decl_nodiscard__ ark_string
-ark_strconcat_fn (ark_allocator allocator_, ark_string s1_, ark_string_view s2_, ...) { }
+ark_strconcat_fn (ark_allocator _allocator, ark_string s1_, ark_string_view s2_, ...) { }
 
 ARKEXPORT __decl_overloadable__ __decl_nodiscard__ ark_string
-ark_strconcat_fn (ark_allocator allocator_, ark_string s1_, CString __nonnull__ s2_, ...) { }
+ark_strconcat_fn (ark_allocator _allocator, ark_string s1_, CString __nonnull__ s2_, ...) { }
 
 ARKEXPORT __decl_overloadable__ __decl_nodiscard__ ark_string ark_strconcat_fn (ark_string s1_, ark_string s2_, ...) { }
 
@@ -449,42 +441,60 @@ ark_strconcat_fn (ark_string s1_, CString __nonnull__ s2_, ...) { }
 
 
 ARKEXPORT __decl_overloadable__ __decl_nodiscard__ ark_string
-ark_strjoin (ark_allocator allocator_, ark_slice_t (ark_string) strs_, CString sep_) { }
+ark_strjoin (ark_allocator _allocator, ark_slice_t (ark_string) strs_, CString sep_) { }
 
 ARKEXPORT __decl_overloadable__ __decl_nodiscard__ ark_bstring
 ark_strjoin (ark_slice_t (ark_string) strs_, CString sep_) { }
 
 ARKEXPORT __decl_overloadable__ u0*
-ark_strsplit_fn (ark_allocator allocator_, ark_string s_, ark_string_view pattern_) { }
+ark_strsplit_fn (ark_allocator _allocator, ark_string _s, ark_string_view pattern_) { }
 
 ARKEXPORT __decl_overloadable__ __decl_flatten__ u0*
-ark_strsplit_fn (ark_allocator allocator_, ark_string s_, CString __nonnull__ pattern_) { }
+ark_strsplit_fn (ark_allocator _allocator, ark_string _s, CString __nonnull__ pattern_) { }
 
-ARKEXPORT __decl_overloadable__ __decl_flatten__ u0* ark_strsplit_fn (ark_string s_, ark_string_view pattern_) { }
+ARKEXPORT __decl_overloadable__ __decl_flatten__ u0* ark_strsplit_fn (ark_string _s, ark_string_view pattern_) { }
 
-ARKEXPORT __decl_overloadable__ __decl_flatten__ u0* ark_strsplit_fn (ark_string s_, CString __nonnull__ pattern_) { }
+ARKEXPORT __decl_overloadable__ __decl_flatten__ u0* ark_strsplit_fn (ark_string _s, CString __nonnull__ pattern_) { }
 
 ARKEXPORT __decl_overloadable__ __decl_flatten__ u0*
-ark_strsplit_fn (ark_allocator allocator_, ark_string s_, Char delim_) { }
+ark_strsplit_fn (ark_allocator _allocator, ark_string _s, Char _delim) { }
 
-ARKEXPORT __decl_overloadable__ __decl_flatten__ u0* ark_strsplit_fn (ark_string s_, Char delim_) { }
+ARKEXPORT __decl_overloadable__ __decl_flatten__ u0* ark_strsplit_fn (ark_string _s, Char _delim) { }
 
 
 ARKEXPORT __decl_overloadable__ struct ark_string_pair
-ark_strsplit_at (ark_allocator allocator_, ark_string s_, ark_string_view pattern_) { }
+ark_strsplit_at (ark_allocator _allocator, ark_string _s, ark_string_view pattern_) { }
 
 ARKEXPORT __decl_overloadable__ struct ark_string_pair
-ark_strsplit_at (ark_allocator allocator_, ark_string s_, Char* __noalias__ delim_) { }
+ark_strsplit_at (ark_allocator _allocator, ark_string _s, Char* __noalias__ _delim) { }
 
-ARKEXPORT __decl_overloadable__ struct ark_string_pair ark_strsplit_at (ark_string s_, ark_string_view pattern_) { }
+ARKEXPORT __decl_overloadable__ struct ark_string_pair ark_strsplit_at (ark_string _s, ark_string_view pattern_) { }
 
-ARKEXPORT __decl_overloadable__ struct ark_string_pair ark_strsplit_at (ark_string s_, Char* __noalias__ delim_) { }
+ARKEXPORT __decl_overloadable__ struct ark_string_pair ark_strsplit_at (ark_string _s, Char* __noalias__ _delim) { }
 
 ARK_END_IMPL (ark_string)
 
 
 ARK_BEGIN_IMPL (ark_bstring)
 
+ARK_BEGIN_IMPL (ark_wstring_view)
+
+ARKEXPORT __decl_overloadable__ ark_wstring_view ark_make_wstring_view (WCString __noalias__ _wcstr, sz _len) {
+	$assert_internal (_len <= (sz)wcslen (_wcstr), "wide string view specified length overflow source string");
+	return (ark_wstring_view) {
+		._data = _wcstr,
+		._len  = _len,
+	};
+}
+
+ARKEXPORT __decl_overloadable__ ark_wstring_view ark_make_wstring_view (WCString __noalias__ _wcstr) {
+	return (ark_wstring_view) {
+		._data = _wcstr,
+		._len  = wcslen (_wcstr),
+	};
+}
+
+ARK_END_IMPL (ark_wstring_view)
 /*
  * INTERNAL API IMPLEMENTATION
  */
@@ -493,49 +503,49 @@ ARK_BEGIN_IMPL (ark_bstring)
  * PUBLIC API IMPLEMENTATION
  */
 
-// ARKEXPORT __decl_overloadable__ ark_bstring ark_make_bstring (CString __noalias__ cstr_, sz len_) {
+// ARKEXPORT __decl_overloadable__ ark_bstring ark_make_bstring (CString __noalias__ _cstr, sz _len) {
 // 	return (ark_bstring) {
-// 		._data = strdup (cstr_),
-// 		._len  = len_,
+// 		._data = strdup (_cstr),
+// 		._len  = _len,
 // 	};
 // }
 //
-// ARKEXPORT __decl_overloadable__ ark_bstring ark_make_bstring (CString __noalias__ cstr_) {
+// ARKEXPORT __decl_overloadable__ ark_bstring ark_make_bstring (CString __noalias__ _cstr) {
 // 	return (ark_bstring) {
-// 		._data = strdup (cstr_),
-// 		._len  = strlen (cstr_),
+// 		._data = strdup (_cstr),
+// 		._len  = strlen (_cstr),
 // 	};
 // }
 //
-// ARKEXPORT u0 ark_destroy_bstring (ark_bstring* s_) {
-// 	ark_dealloc (s_->_data);
-// 	s_->_len = 0;
+// ARKEXPORT u0 ark_destroy_bstring (ark_bstring* _s) {
+// 	ark_dealloc (_s->_data);
+// 	_s->_len = 0;
 // }
 //
-// ARKEXPORT __decl_overloadable__ u0 ark_strltrim (ark_bstring* __noalias__ s_) {
-// 	if (ark_is_string_empty (*s_)) return;
+// ARKEXPORT __decl_overloadable__ u0 ark_strltrim (ark_bstring* __noalias__ _s) {
+// 	if (ark_is_string_empty (*_s)) return;
 // 	sz i = 0;
-// 	while (i < s_->_len && isspace ((uchar)s_->_data[i])) {
+// 	while (i < _s->_len && isspace ((uchar)_s->_data[i])) {
 // 		i++;
 // 	}
 // 	$likely (i > 0) {
-// 		ARK_MEMMOVE (s_->_data, s_->_data + i, s_->_len - i);
-// 		s_->_len -= i;
+// 		ARK_MEMMOVE (_s->_data, _s->_data + i, _s->_len - i);
+// 		_s->_len -= i;
 // 	}
 // }
 //
-// ARKEXPORT __decl_overloadable__ u0 ark_strrtrim (ark_bstring* __noalias__ s_) {
-// 	if (ark_is_string_empty (*s_)) return;
+// ARKEXPORT __decl_overloadable__ u0 ark_strrtrim (ark_bstring* __noalias__ _s) {
+// 	if (ark_is_string_empty (*_s)) return;
 // 	sz i = 0;
-// 	while (i < s_->_len && isspace ((uchar)s_->_data[i])) {
+// 	while (i < _s->_len && isspace ((uchar)_s->_data[i])) {
 // 		i++;
 // 	}
-// 	s_->_len -= i;
+// 	_s->_len -= i;
 // }
 //
-// ARKEXPORT __decl_overloadable__ u0 ark_strtrim (ark_bstring* __noalias__ s_) {
-// 	ark_strltrim (s_);
-// 	ark_strrtrim (s_);
+// ARKEXPORT __decl_overloadable__ u0 ark_strtrim (ark_bstring* __noalias__ _s) {
+// 	ark_strltrim (_s);
+// 	ark_strrtrim (_s);
 // }
 //
 // ARK_END_IMPL (ark_bstring)
@@ -547,7 +557,7 @@ ARK_BEGIN_IMPL (ark_bstring)
 //  */
 //
 // ARKINTERNAL __decl_overloadable__ ark_pair (cstring, sz, _data, _len) _vstrconcat_ (
-// 	ark_allocator allocator_, ark_string_view s1_, ark_string_view s2_, va_list ss_
+// 	ark_allocator _allocator, ark_string_view s1_, ark_string_view s2_, va_list ss_
 // ) {
 // 	va_list ss_copy;
 // 	va_copy (ss_copy, ss_);
@@ -560,7 +570,7 @@ ARK_BEGIN_IMPL (ark_bstring)
 // 	}
 // 	va_end (ss_copy);
 //
-// 	cstring buff = ark_allocator_calloc (allocator_, buff_sz, 1);
+// 	cstring buff = ark_allocator_calloc (_allocator, buff_sz, 1);
 // 	if (!buff) return (akr_pair_t (cstring, sz)) {};
 //
 // 	sz offset = 0;
@@ -586,8 +596,8 @@ ARK_BEGIN_IMPL (ark_bstring)
 // }
 //
 // ARKINTERNAL __decl_overloadable__ ark_string
-// vstrconcat (ark_allocator allocator_, ark_string_view s1_, ark_string_view s2_, va_list ss_) {
-// 	auto s = __vstrconcat_ (allocator_, s1_, s2_, ss_);
+// vstrconcat (ark_allocator _allocator, ark_string_view s1_, ark_string_view s2_, va_list ss_) {
+// 	auto s = __vstrconcat_ (_allocator, s1_, s2_, ss_);
 // 	return (ark_string) {
 // 		._data = s._data,
 // 		._len  = s._len,
@@ -603,7 +613,7 @@ ARK_BEGIN_IMPL (ark_bstring)
 // }
 //
 // ARKINTERNAL __decl_overloadable__ ark_string
-// vstrconcat (ark_allocator allocator_, ark_string_view s1_, CString s2_, va_list ss_) {
+// vstrconcat (ark_allocator _allocator, ark_string_view s1_, CString s2_, va_list ss_) {
 // 	va_list ss_copy;
 // 	va_copy (ss_copy, ss_);
 //
@@ -616,7 +626,7 @@ ARK_BEGIN_IMPL (ark_bstring)
 // 	}
 // 	va_end (ss_copy);
 //
-// 	cstring buff = ark_allocator_calloc (allocator_, buff_sz + 1, 1);
+// 	cstring buff = ark_allocator_calloc (_allocator, buff_sz + 1, 1);
 // 	if (!buff) return ark_null_string ();
 //
 // 	snprintf (buff, buff_sz, ark_strfmt, ark_strarg (s1_));
@@ -633,7 +643,7 @@ ARK_BEGIN_IMPL (ark_bstring)
 // 	}
 //
 // 	return (ark_string) {
-// 		._allocator = allocator_,
+// 		._allocator = _allocator,
 // 		._data		= buff,
 // 		._len		= buff_sz,
 // 		._capacity	= buff_sz,
@@ -644,45 +654,47 @@ ARK_BEGIN_IMPL (ark_bstring)
 // 	return vstrconcat (ARK_LIBC_ALLOCATOR, s1_, s2_, ss_);
 // }
 //
-ARKEXPORT __decl_overloadable__ ark_string_view ark_make_string_view (CString __nonnull__ cstr_) {
-	return (ark_string_view) {
-		._data = cstr_,
-		._len  = ARK_STRLEN (cstr_),
-	};
-}
 
-ARKEXPORT __decl_overloadable__ ark_string_view ark_make_string_view (CString __nonnull__ cstr_, sz _len) {
+ARKEXPORT __decl_overloadable__ ark_string_view ark_make_string_view (CString __nonnull__ _cstr, sz _len) {
+	$assert_internal (_len <= (sz)strlen (_cstr), "string view specified length overflow source string");
 	return (ark_string_view) {
-		._data = cstr_,
+		._data = _cstr,
 		._len  = _len,
 	};
 }
 
-ARKEXPORT __decl_overloadable__ ark_string_view ark_strlchop (ark_string_view* __nonnull__ s_, sz n_) {
-	return __strlchop_ (&s_->_data, &s_->_len, n_);
+ARKEXPORT __decl_overloadable__ ark_string_view ark_make_string_view (CString __nonnull__ _cstr) {
+	return (ark_string_view) {
+		._data = _cstr,
+		._len  = ARK_STRLEN (_cstr),
+	};
 }
 
-ARKEXPORT __decl_overloadable__ ark_string_view ark_strrchop (ark_string_view* __noalias__ s_, sz n_) {
-	n_		  = ark_math_min (s_->_len, n_);
-	s_->_len -= n_;
-	return (ark_string_view) {._data = s_->_data + s_->_len, ._len = n_};
+ARKEXPORT __decl_overloadable__ ark_string_view ark_strlchop (ark_string_view* __nonnull__ _s, sz _n) {
+	return strlchop (&_s->_data, &_s->_len, _n);
 }
 
-ARKEXPORT __decl_overloadable__ ark_string_view ark_strdchop (ark_string_view* __noalias__ s_, Char delim_) {
-	sz		  len = s_->_len;
-	Char*	  p	  = ARK_MEMCHR (s_->_data, delim_, len);
-	ptrdiff_t pos = p ? (ptrdiff_t)(p - s_->_data) : len;
-	s_->_len	  = pos;
-	return (ark_string_view) {._data = s_->_data + pos, ._len = len - pos};
+ARKEXPORT __decl_overloadable__ ark_string_view ark_strrchop (ark_string_view* __noalias__ _s, sz _n) {
+	_n		  = ark_math_min (_s->_len, _n);
+	_s->_len -= _n;
+	return (ark_string_view) {._data = _s->_data + _s->_len, ._len = _n};
 }
 
-ARKAPI __decl_overloadable__ ark_string_view ark_strpchop (ark_string_view* __noalias__ s_, ark_string_view patt_) {
+ARKEXPORT __decl_overloadable__ ark_string_view ark_strdchop (ark_string_view* __noalias__ _s, Char _delim) {
+	sz		  len = _s->_len;
+	Char*	  p	  = ARK_MEMCHR (_s->_data, _delim, len);
+	ptrdiff_t pos = p ? (ptrdiff_t)(p - _s->_data) : len;
+	_s->_len	  = pos;
+	return (ark_string_view) {._data = _s->_data + pos, ._len = len - pos};
+}
+
+ARKAPI __decl_overloadable__ ark_string_view ark_strpchop (ark_string_view* __noalias__ _s, ark_string_view _patt) {
 	sz offset = 0;
-	sz len	  = s_->_len;
+	sz len	  = _s->_len;
 	while (offset < len) {
-		if (strncmp (s_->_data + offset, patt_._data, patt_._len) == 0) {
-			s_->_len = offset;
-			return (ark_string_view) {._data = s_->_data + offset + patt_._len, ._len = len - offset - patt_._len};
+		if (strncmp (_s->_data + offset, _patt._data, _patt._len) == 0) {
+			_s->_len = offset;
+			return (ark_string_view) {._data = _s->_data + offset + _patt._len, ._len = len - offset - _patt._len};
 		}
 		offset++;
 	}
@@ -690,79 +702,79 @@ ARKAPI __decl_overloadable__ ark_string_view ark_strpchop (ark_string_view* __no
 }
 
 
-ARKEXPORT __decl_overloadable__ u0 ark_strltrim (ark_string_view* __noalias__ s_) {
-	__strltrim_ (expand (s_));
+ARKEXPORT __decl_overloadable__ u0 ark_strltrim (ark_string_view* __noalias__ _s) {
+	strltrim (expand (_s));
 }
 
-ARKEXPORT __decl_overloadable__ u0 ark_strrtrim (ark_string_view* __noalias__ s_) {
-	__strrtrim_ (expand (s_));
+ARKEXPORT __decl_overloadable__ u0 ark_strrtrim (ark_string_view* __noalias__ _s) {
+	strrtrim (expand (_s));
 }
 
-ARKEXPORT __decl_overloadable__ u0 ark_strtrim (ark_string_view* __noalias__ s_) {
-	__strltrim_ (expand (s_));
-	__strrtrim_ (expand (s_));
+ARKEXPORT __decl_overloadable__ u0 ark_strtrim (ark_string_view* __noalias__ _s) {
+	strltrim (expand (_s));
+	strrtrim (expand (_s));
 }
 
-ARKEXPORT __decl_overloadable__ Char* ark_strffo (ark_string_view haystack_, ark_string_view needle_) {
-	if (ark_is_string_empty (haystack_) || ark_is_string_empty (needle_)) return nullptr;
-	if (needle_._len > haystack_._len) return nullptr;
+ARKEXPORT __decl_overloadable__ Char* ark_strffo (ark_string_view _haystack, ark_string_view _needle) {
+	if (ark_is_string_empty (_haystack) || ark_is_string_empty (_needle)) return nullptr;
+	if (_needle._len > _haystack._len) return nullptr;
 	Char* ch = nullptr;
-	$for (i, haystack_._len - needle_._len + 1) {
-		if (ARK_STRNCMP (haystack_._data + i, needle_._data, needle_._len) == 0) {
-			ch = haystack_._data + i;
+	$for (i, _haystack._len - _needle._len + 1) {
+		if (ARK_STRNCMP (_haystack._data + i, _needle._data, _needle._len) == 0) {
+			ch = _haystack._data + i;
 		}
 	}
 	return ch;
 }
 
-ARKEXPORT __decl_overloadable__ Char* ark_strffo (ark_string_view haystack_, Char chr_) {
-	if (ark_is_string_empty (haystack_)) return nullptr;
+ARKEXPORT __decl_overloadable__ Char* ark_strffo (ark_string_view _haystack, Char _chr) {
+	if (ark_is_string_empty (_haystack)) return nullptr;
 	Char* ch = nullptr;
-	$foreach (c $in_string (haystack_)) {
-		if (*c == chr_) ch = c;
+	$foreach (c $in_string (_haystack)) {
+		if (*c == _chr) ch = c;
 	}
 	return ch;
 }
 
-ARKEXPORT __decl_overloadable__ Char* ark_strffo (ark_string_view haystack_, CString __nonnull__ needle_) {
-	return ark_strffo (haystack_, ark_make_string_view (needle_));
+ARKEXPORT __decl_overloadable__ Char* ark_strffo (ark_string_view _haystack, CString __nonnull__ _needle) {
+	return ark_strffo (_haystack, ark_make_string_view (_needle));
 }
 
-ARKEXPORT __decl_overloadable__ Char* ark_strflo (ark_string_view haystack_, ark_string_view needle_) {
-	if (ark_is_string_empty (haystack_) || ark_is_string_empty (needle_)) return nullptr;
-	if (needle_._len > haystack_._len + 1) return nullptr;
+ARKEXPORT __decl_overloadable__ Char* ark_strflo (ark_string_view _haystack, ark_string_view _needle) {
+	if (ark_is_string_empty (_haystack) || ark_is_string_empty (_needle)) return nullptr;
+	if (_needle._len > _haystack._len + 1) return nullptr;
 	Char* ch = nullptr;
-	$rfor (i, haystack_._len - needle_._len) {
-		if (ARK_STRNCMP (haystack_._data + i, needle_._data, needle_._len) == 0) {
-			ch = haystack_._data + i;
+	$rfor (i, _haystack._len - _needle._len) {
+		if (ARK_STRNCMP (_haystack._data + i, _needle._data, _needle._len) == 0) {
+			ch = _haystack._data + i;
 		}
 	}
 	return ch;
 }
 
-ARKEXPORT __decl_overloadable__ Char* ark_strflo (ark_string_view haystack_, Char chr_) {
-	if (ark_is_string_empty (haystack_)) return nullptr;
+ARKEXPORT __decl_overloadable__ Char* ark_strflo (ark_string_view _haystack, Char _chr) {
+	if (ark_is_string_empty (_haystack)) return nullptr;
 	Char* ch = nullptr;
-	$rforeach (c $in_string (haystack_)) {
-		if (*c == chr_) ch = c;
+	$rforeach (c $in_string (_haystack)) {
+		if (*c == _chr) ch = c;
 	}
 	return ch;
 }
 
-ARKEXPORT __decl_overloadable__ Char* ark_strflo (ark_string_view haystack_, CString __nonnull__ needle_) {
-	return ark_strffo (haystack_, ark_make_string_view (needle_));
+ARKEXPORT __decl_overloadable__ Char* ark_strflo (ark_string_view _haystack, CString __nonnull__ _needle) {
+	return ark_strffo (_haystack, ark_make_string_view (_needle));
 }
 
-ARKEXPORT __decl_overloadable__ Char* ark_strfno (ark_string_view haystack_, ark_string_view needle_, sz n_) {
-	if (needle_._len > haystack_._len) {
+ARKEXPORT __decl_overloadable__ Char* ark_strfno (ark_string_view _haystack, ark_string_view _needle, sz _n) {
+	if (_needle._len > _haystack._len) {
 		ARK_WARN ("needle length is greater than haystack length");
 		return nullptr;
 	}
 	Char* ch  = nullptr;
 	sz	  occ = 1;
-	$for (i, haystack_._len - needle_._len + 1) {
-		if (ARK_STRNCMP (haystack_._data, needle_._data, needle_._len) == 0 && occ == n_) {
-			ch = haystack_._data + i;
+	$for (i, _haystack._len - _needle._len + 1) {
+		if (ARK_STRNCMP (_haystack._data, _needle._data, _needle._len) == 0 && occ == _n) {
+			ch = _haystack._data + i;
 			break;
 		}
 		occ++;
@@ -770,72 +782,19 @@ ARKEXPORT __decl_overloadable__ Char* ark_strfno (ark_string_view haystack_, ark
 	return ch;
 }
 
-ARKEXPORT __decl_overloadable__ Char* ark_strfno (ark_string_view haystack_, CString __nonnull__ needle_, sz n_) {
-	return ark_strfno (haystack_, ark_make_string_view (needle_), n_);
+ARKEXPORT __decl_overloadable__ Char* ark_strfno (ark_string_view _haystack, CString __nonnull__ _needle, sz _n) {
+	return ark_strfno (_haystack, ark_make_string_view (_needle), _n);
 }
 
-ARKEXPORT __decl_overloadable__ Char* ark_strfno (ark_string_view haystack_, Char chr_, sz n_) {
+ARKEXPORT __decl_overloadable__ Char* ark_strfno (ark_string_view _haystack, Char _chr, sz _n) {
 	Char* ch  = nullptr;
 	sz	  occ = 1;
-	$foreach (c $in_string (haystack_)) {
-		if (*c == chr_ && occ == n_) ch = c;
+	$foreach (c $in_string (_haystack)) {
+		if (*c == _chr && occ == _n) ch = c;
 		occ++;
 	}
 	return ch;
 }
-//
-//
-// ARKEXPORT __decl_overloadable__ ark_string ark_strtolower (ark_allocator allocator_, ark_string_view sv_) {
-// 	if (ARK_UNLIKELY (sv_._len > STRTOUPPER_BUFFER_CAPACITY)) return ark_strtoupper_big_string (allocator_, sv_);
-// 	ark_class_array (char, STRTOUPPER_BUFFER_CAPACITY, buffer);
-// 	$for (i, sv_._len) {
-// 		ark_array_set (buffer, i, (char)tolower ((uchar)sv_._data[i]));
-// 	}
-// 	ark_array_set (buffer, sv_._len, (char)'\0');
-// 	return ark_make_string (allocator_, buffer->_data, sv_._len);
-// }
-//
-// ARKEXPORT __decl_overloadable__ ark_bstring ark_strtoupper (ark_string_view sv_) {
-// 	if (ARK_UNLIKELY (sv_._len > STRTOUPPER_BUFFER_CAPACITY)) return ark_strtoupper_big_string (sv_);
-// 	ark_class_array (char, STRTOUPPER_BUFFER_CAPACITY, buffer);
-// 	$for (i, sv_._len) {
-// 		ark_array_set (buffer, i, (char)toupper ((uchar)sv_._data[i]));
-// 	}
-// 	ark_array_set (buffer, sv_._len, (char)'\0');
-// 	return ark_make_bstring (buffer->_data, sv_._len);
-// }
-//
-// ARKEXPORT __decl_overloadable__ ark_string
-// ark_strconcat_fn (ark_allocator allocator_, ark_string_view s1_, ark_string_view s2_, ...) {
-// 	va_list ss;
-// 	va_start (ss);
-// 	defer va_end (ss);
-// 	return vstrconcat (allocator_, s1_, s2_, ss);
-// }
-//
-// ARKEXPORT __decl_overloadable__ ark_string
-// ark_strconcat_fn (ark_allocator allocator_, ark_string_view s1_, CString s2_, ...) {
-// 	va_list ss;
-// 	va_start (ss);
-// 	defer va_end (ss);
-// 	return vstrconcat (allocator_, s1_, s2_, ss);
-// }
-//
-// ARKEXPORT __decl_overloadable__ ark_string ark_strconcat_fn (ark_string_view s1_, ark_string_view s2_, ...) {
-// 	va_list ss;
-// 	va_start (ss);
-// 	defer va_end (ss);
-// 	return vstrconcat (s1_, s2_, ss);
-// }
-//
-// ARKEXPORT __decl_overloadable__ ark_string ark_strconcat_fn (ark_string_view s1_, CString s2_, ...) {
-// 	va_list ss;
-// 	va_start (ss);
-// 	defer va_end (ss);
-// 	return vstrconcat (s1_, s2_, ss);
-// }
-//
-// ARK_END_IMPL (ark_string_view)
 
 
 ARK_END

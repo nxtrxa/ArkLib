@@ -8,8 +8,8 @@
 #ifndef ARKLIB_CORE_STRING_H_
 #define ARKLIB_CORE_STRING_H_
 
+#import "globals/arkstrings.h"
 #import "interfaces/arkstring_interface.h"
-#import "std/arkstd_string.h"
 
 ARK_BEGIN
 
@@ -49,25 +49,25 @@ ark_make_string (ark_allocator allocator_, CString __noalias__ cstr_, sz len_, s
 
 __decl_static_inline__ __decl_overloadable__ ark_expect_string
 ark_make_string (ark_allocator allocator_, CString __noalias__ cstr_, sz len_) {
-	return ark_make_string (allocator_, cstr_, len_, arkstd_string_init_capacity ());
+	return ark_make_string (allocator_, cstr_, len_, ARK_STRING_INIT_CAPACITY);
 }
 
 __decl_static_inline__ __decl_overloadable__ ark_expect_string
 ark_make_string (CString __noalias__ cstr_, sz len_, sz cap_) {
-	return ark_make_string (arkstd_string_allocator (), cstr_, len_, cap_);
+	return ark_make_string (ARK_STRING_ALLOCATOR, cstr_, len_, cap_);
 }
 
 __decl_static_inline__ __decl_overloadable__ ark_expect_string
 ark_make_string (ark_allocator allocator_, CString __noalias__ cstr_) {
-	return ark_make_string (allocator_, cstr_, ARK_STRLEN (cstr_), arkstd_string_init_capacity ());
+	return ark_make_string (allocator_, cstr_, ARK_STRLEN (cstr_), ARK_STRING_INIT_CAPACITY);
 }
 
 __decl_static_inline__ __decl_overloadable__ ark_expect_string ark_make_string (CString __noalias__ cstr_, sz len_) {
-	return ark_make_string (arkstd_string_allocator (), cstr_, len_, arkstd_string_init_capacity ());
+	return ark_make_string (ARK_STRING_ALLOCATOR, cstr_, len_, ARK_STRING_INIT_CAPACITY);
 }
 
 __decl_static_inline__ __decl_overloadable__ ark_expect_string ark_make_string (CString __noalias__ cstr_) {
-	return ark_make_string (arkstd_string_allocator (), cstr_, ARK_STRLEN (cstr_), arkstd_string_init_capacity ());
+	return ark_make_string (ARK_STRING_ALLOCATOR, cstr_, ARK_STRLEN (cstr_), ARK_STRING_INIT_CAPACITY);
 }
 
 ARKAPI u0 ark_destroy_string_fn (ark_string* __noalias__ str_);

@@ -10,8 +10,9 @@
  * Load factor >= 0.6 triggers a resize (doubles _capacity).
  */
 
-#include "algorithms/arkxxh64.h"
 #include "collections/arkxchashmap.h"
+
+#include "algorithms/arkxxh64.h"
 #include "core/arkstring_view.h"
 
 ARK_BEGIN
@@ -60,11 +61,11 @@ ARKINTERNAL __decl_inline__ bool _compar (U0* p1, U0* p2) {
 
 struct xchashmap* ark_make_xchasmap () {
 	struct xchashmap* map
-		= ark_allocator_alloc (arkstd_allocator (), sizeof (struct xchashmap), __alignof__ (struct xchashmap));
+		= ark_allocator_alloc (ARK_ALLOCATOR, sizeof (struct xchashmap), __alignof__ (struct xchashmap));
 
 	*map = (struct xchashmap) {
 		._capacity	= XCHM_INIT_CAP,
-		._allocator = arkstd_allocator (),
+		._allocator = ARK_ALLOCATOR,
 		._hash		= ark_xxh64_hash,
 		._compar	= _compar,
 	};

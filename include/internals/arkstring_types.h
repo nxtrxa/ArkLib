@@ -92,15 +92,4 @@ ARK_CLASS (ark_wstring_view) {
 
 // clang-format on
 
-
-#define ark_io_str_adapter(Typename)                                                                                   \
-	__decl_static_inline__ ark_io_expr ark_pp_concat (__ark_io_, Typename, _fn_) (Typename s_) {                       \
-		return __ark_io_strn_fn_ ((CString)s_._data, s_._len);                                                         \
-	}
-
-#define ark_io_wstr_adapter(Typename)                                                                                  \
-	__decl_static_inline__ ark_io_expr ark_pp_concat (__ark_io_, Typename, _fn_) (Typename s_) {                       \
-		return __ark_io_wstrn_fn_ ((WCString)s_._data, s_._len);                                                       \
-	}
-
 #endif /* ARKLIB_STRING_TYPES_H_ */

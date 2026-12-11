@@ -7,15 +7,22 @@
 
 #ifndef ARKLIB_COLLECTIONS_DARRAY_H_
 #define ARKLIB_COLLECTIONS_DARRAY_H_
+
+#import "allocators/arklibc_allocator.h"
 #import "arkslice.h"
 #import "arkview.h"
-#import "std/arkstd_darray.h"
+#import "globals/arkdarray.h"
+#import "interfaces/arkdynamic_buffer_interface.h"
 
 ARK_BEGIN
 
 static constexpr sz ark_darray_min_align = alignof (u0*) > alignof (sz) ? alignof (u0*) : alignof (sz);
 
-typedef ark_expect (xda, u0* __nullable__) ark_darray_expect;
+/*
+ * i.e. the expected pointer can be a pointer to an dynamic array
+ * returned by `ark_make_darray` or a pointer to a darray's element
+ */
+typedef ark_expect (ARK_POINTER, u0* __nullable__) ark_darray_expect;
 
 ark_faultdef (
 	ARK_DARRAY_OUT_OF_BOUNDS_ACCESS,
@@ -34,16 +41,10 @@ ark_faultdef (
 
 #define ark_darray_t(Typename) struct ark_pp_concat (Typename, _darray)
 
-#define ark_darray_itcd_t(Da) struct ark_pp_concat (Da, _itcd)
-
-#define ark_darray_itcd(Da) ark_pp_concat (Da, _itcd)
-
 #define ark_darray_def(Typename)                                                                                       \
 	__decl_aligned__ (ark_darray_alignment (Typename)) ark_darray_t (Typename) {                                       \
-		sz			  _size;                                                                                           \
-		sz			  _capacity;                                                                                       \
-		ark_allocator _allocator;                                                                                      \
-		Typename	  _data[] __attr_counted_by__ (_size);                                                             \
+		ark_impl_allocator ();                                                                                         \
+		ark_impl_dynamic_buffer (Typename);                                                                            \
 	}
 
 #define ark_darray(Typename) ark_darray_def (Typename)*
@@ -52,13 +53,13 @@ typedef ark_darray_def (u0_p) ark_darray_t;
 
 typedef ark_darray (u0_p) ark_darray;
 
-#define ark_class_darray(Typename, Da, FaultHandler, ...)                                                              \
+#define ark_class_darray(Typename, Da, FaultHandler, Args...)                                                          \
 	__attr_cleanup__ (ark_darray_cleanup) ark_darray (Typename)                                                        \
-		Da = $catch (ark_make_darray (Typename __VA_OPT__ (, ) __VA_ARGS__), __except_, FaultHandler (__except_))
+		Da = $catch (ark_make_darray (Typename __VA_OPT__ (, ) Args), __ark_fault_, FaultHandler (__ark_fault_))
 
-#define ark_class_darray_unwrap(Typename, Da, ...)                                                                     \
+#define ark_class_darray_unwrap(Typename, Da, Args...)                                                                 \
 	__attr_cleanup__ (ark_darray_cleanup) ark_darray (Typename)                                                        \
-		Da = ark_make_darray (Typename __VA_OPT__ (, ) __VA_ARGS__).unwrap
+		Da = ark_make_darray (Typename __VA_OPT__ (, ) Args).unwrap
 
 /*
  * Introspection
@@ -103,8 +104,8 @@ typedef ark_darray (u0_p) ark_darray;
  *  @overload ark_expect_darray ark_make_darray(Typename, Allocator, Cap)
  *
  *  @param Typename <required> :  `ark_darray` inner type.
- *  @param Allocator <optional> [default : `arkstd_darray_allocator`] : specialized allocator. Copied by value.
- *  @param Cap <optional> [default : `arkstd_darray_init_capacity`] : `ark_darray` initial capacity.
+ *  @param Allocator <optional> [default : `ARK_DARRAY_ALLOCATOR`] : specialized allocator. Copied by value.
+ *  @param Cap <optional> [default : `ARK_DARRAY_INIT_CAPACITY`] : `ark_darray` initial capacity.
  *  @param AllocOrCap <optional> : dispatches on type to ALLOCATOR or CAP
  *
  *  @return an ark_expect object, with a pointer to the new allocated `ark_darray`.
@@ -120,9 +121,10 @@ typedef ark_darray (u0_p) ark_darray;
  *  @overload u0 ark_destroy_darray(Da, InnerTypeDestructor)
  *  @overload u0 ark_destroy_darray(Da, InnerTypeDestructor, ITDArgs)
  *
- *  @param Da <required>                   : `ark_darray` object. Any `ark_darray` object is automatically declared as a
- *                                           pointer so do not pass it by reference.
- *  @param InnerTypeDestructor <on demand> : free-like function/function-macro that deallocates inner type allocations
+ *  @param Da <required>                   : `ark_darray` object. Any `ark_darray` object is automatically declared
+ * as a pointer so do not pass it by reference.
+ *  @param InnerTypeDestructor <on demand> : free-like function/function-macro that deallocates inner type
+ * allocations
  *  @param ITDArgs <on demand>             : additional arguments passed to InnerTypeDestructor
  **/
 #define ark_destroy_darray(...) ark_pp_concat (__ark_destroy_darray_, ark_pp_nargs (__VA_ARGS__)) (__VA_ARGS__)
@@ -177,14 +179,20 @@ typedef ark_darray (u0_p) ark_darray;
 		ark_pp_unique_id (__fault_), ark_pp_unique_id (__source_), ark_pp_unique_id (__count_), (Da), __VA_ARGS__      \
 	)
 
-#define ark_darray_append(Da, Src, Count)                                                                              \
+#define ark_darray_append(Da, Count, Src)                                                                              \
 	__ark_darray_append_ (                                                                                             \
 		ark_pp_unique_id (__fault_), ark_pp_unique_id (__count_), (Da), (Src), (Count), ark_darray_elem_szof (Da)      \
 	)
 
 #define ark_darray_static_append(Da, Src, Count)                                                                       \
 	__ark_darray_static_append_ (                                                                                      \
-		ark_pp_unique_id (__fault_), ark_pp_unique_id (__count_), (Da), (Src), (Count), ark_darray_elem_szof (Da)      \
+		ark_pp_unique_id (__darray_),                                                                                  \
+		ark_pp_unique_id (__fault_),                                                                                   \
+		ark_pp_unique_id (__count_),                                                                                   \
+		(Da),                                                                                                          \
+		(Src),                                                                                                         \
+		(Count),                                                                                                       \
+		ark_darray_elem_szof (Da)                                                                                      \
 	)
 
 #define ark_darray_vappend(Da, ...) __ark_darray_vappend_ (ark_pp_unique_id (__sources_), (Da), __VA_ARGS__)
@@ -249,17 +257,24 @@ typedef ark_darray (u0_p) ark_darray;
 
 #define ark_darray_swap(Da1, Da2)
 
+#define ark_darray_get(Da, Idx)                                                                                        \
+	__ark_darray_get_ (                                                                                                \
+		ark_pp_unique_id (__darray_), ark_pp_unique_id (__idx_), ark_pp_unique_id (__fault_), (Da), (Idx)              \
+	)
+
+#define ark_darray_getref(Da, Idx)                                                                                     \
+	__ark_darray_getref_ (                                                                                             \
+		ark_pp_unique_id (__darray_), ark_pp_unique_id (__idx_), ark_pp_unique_id (__fault_), (Da), (Idx)              \
+	)
+
 /*
  *  Types interop
  */
 
 #define ark_darray_view(...) ark_pp_concat (__ark_darray_view_, ark_pp_nargs (__VA_ARGS__)) (__VA_ARGS__)
 
-#define ark_darray_slice(Typename, Da, Begin, End)                                                                     \
-	({                                                                                                                 \
-		$static_assert ($typematch (ark_darray_typeof (Da), Typename));                                                \
-		ark_make_slice (Typename, Da->_data, Da->_size, Begin, End);                                                   \
-	})
+#define ark_darray_slice(...)                                                                                          \
+	ark_pp_concat (__ark_darray_slice_, ark_pp_nargs (__VA_ARGS__)) (ark_pp_unique_id (__darray_), __VA_ARGS__)
 
 #define ark_darray_iterator(Typename, Da)                                                                              \
 	({                                                                                                                 \
@@ -267,9 +282,8 @@ typedef ark_darray (u0_p) ark_darray;
 		ark_make_iterator (Typename, ark_darray_begin (Da), ark_darray_end (Da));                                      \
 	})
 
-
 /*
- * Implemetations for overloaded macros and/or which need unique identifiers
+ * Implemetations for overloaded macros and/or macros that require unique identifiers
  */
 
 /*
@@ -277,8 +291,8 @@ typedef ark_darray (u0_p) ark_darray;
  */
 #define __ark_make_darray_1(Typename, ...)                                                                             \
 	ark_make_darray_fn (                                                                                               \
-		arkstd_darray_allocator (),                                                                                    \
-		arkstd_darray_init_capacity (),                                                                                \
+		ARK_DARRAY_ALLOCATOR,                                                                                          \
+		ARK_DARRAY_INIT_CAPACITY,                                                                                      \
 		sizeof (ark_darray_t (Typename)),                                                                              \
 		sizeof (Typename),                                                                                             \
 		ark_darray_alignment (Typename)                                                                                \
@@ -322,7 +336,7 @@ typedef ark_darray (u0_p) ark_darray;
 	({                                                                                                                 \
 		fault f = $SUCCESS;                                                                                            \
 		$unlikely ((Da)->_size == (Da)->_capacity) {                                                                   \
-			f = ark_darray_grow (ark_darray_ref (Da), 1, arkstd_darray_growth_factor (), ark_darray_meta (Da));        \
+			f = ark_darray_grow (ark_darray_ref (Da), 1, ARK_DARRAY_GROWTH_FACTOR, ark_darray_meta (Da));              \
 		}                                                                                                              \
 		ark_expect_on_success (f) {                                                                                    \
 			ark_darray_typeof (Da) v   = __VA_ARGS__;                                                                  \
@@ -347,7 +361,7 @@ typedef ark_darray (u0_p) ark_darray;
 #define __ark_darray_static_vpush_back_(f, S, c, Da, ...)                                                              \
 	({                                                                                                                 \
 		ark_darray_typeof (Da) S[] = {__VA_ARGS__};                                                                    \
-		__ark_darray_static_append_ (f, c, Da, S, countof (S), ark_darray_elem_szof (Da));                             \
+		__ark_darray_static_append_ (ark_pp_unique_id (__darray_), f, c, Da, S, countof (S));                          \
 	})
 
 #define __ark_darray_push_front_(f, v, Da, ...)                                                                        \
@@ -380,7 +394,7 @@ typedef ark_darray (u0_p) ark_darray;
 		fault f = $SUCCESS;                                                                                            \
 		sz	  c = Count;                                                                                               \
 		$unlikely (c > Da->_capacity - Da->_size) {                                                                    \
-			f = ark_darray_grow (ark_darray_ref (Da), c, arkstd_darray_growth_factor (), ark_darray_meta (Da));        \
+			f = ark_darray_grow (ark_darray_ref (Da), c, ARK_DARRAY_GROWTH_FACTOR, ark_darray_meta (Da));              \
 		}                                                                                                              \
 		ark_expect_on_success (f) {                                                                                    \
 			ARK_MEMCPY (Da->_data + Da->_size, Src, c * ElemSz);                                                       \
@@ -389,14 +403,15 @@ typedef ark_darray (u0_p) ark_darray;
 		f;                                                                                                             \
 	})
 
-#define __ark_darray_static_append_(f, c, Da, Src, Count, ElemSz)                                                      \
+#define __ark_darray_static_append_(da, f, c, Da, Src, Count)                                                          \
 	({                                                                                                                 \
-		fault f = $NOP;                                                                                                \
-		sz	  c = Count;                                                                                               \
-		$likely (c <= Da->_capacity - Da->_size) {                                                                     \
+		auto  da = (Da);                                                                                               \
+		fault f	 = $NOP;                                                                                               \
+		sz	  c	 = Count;                                                                                              \
+		$likely (c <= da->_capacity - da->_size) {                                                                     \
 			f = $SUCCESS;                                                                                              \
-			ARK_MEMCPY (Da->_data + Da->_size, Src, c * ElemSz);                                                       \
-			Da->_size += c;                                                                                            \
+			ARK_MEMCPY (da->_data + da->_size, Src, c * ark_darray_elem_szof (da));                                    \
+			da->_size += c;                                                                                            \
 		}                                                                                                              \
 		(f == $SUCCESS) ? f : ark_fault (ARK_DARRAY_IS_FULL, "ark_darray_static_append");                              \
 	})
@@ -430,7 +445,7 @@ typedef ark_darray (u0_p) ark_darray;
 		fault f = $SUCCESS;                                                                                            \
 		sz	  c = Count;                                                                                               \
 		$unlikely (c > Da->_capacity - Da->_size) {                                                                    \
-			f = ark_darray_grow (ark_darray_ref (Da), c, arkstd_darray_growth_factor (), ark_darray_meta (Da));        \
+			f = ark_darray_grow (ark_darray_ref (Da), c, ARK_DARRAY_GROWTH_FACTOR, ark_darray_meta (Da));              \
 		}                                                                                                              \
 		ark_expect_on_success (f) {                                                                                    \
 			ARK_MEMMOVE (Da->_data + c, Da->_data, Da->_size * ark_darray_elem_szof (Da));                             \
@@ -539,6 +554,59 @@ typedef ark_darray (u0_p) ark_darray;
 	})
 
 /*
+ * `ark_darray_erase`
+ */
+#define __ark_darray_erase_3(da, f, b, e, t, Da, Begin, End)                                                           \
+	({                                                                                                                 \
+		auto  da = (Da);                                                                                               \
+		sz	  b = (Begin), e = (End), t;                                                                               \
+		fault f = ark_darray_check_bounds (                                                                            \
+			ark_darray_ref (da), ark_darray_begin (da) + b, ark_darray_begin (da) + e, &t, ark_darray_meta (da)        \
+		);                                                                                                             \
+		ark_expect_on_success (f) {                                                                                    \
+			ARK_MEMMOVE (ark_darray_begin (da) + b, ark_darray_begin (da) + e + 1, t * ark_darray_elem_szof (da));     \
+			da->_size -= e - b + 1;                                                                                    \
+		}                                                                                                              \
+		f;                                                                                                             \
+	})
+
+#define __ark_darray_erase_4(da, f, b, e, t, Da, Begin, End, InnerTypeDestructor)                                      \
+	({                                                                                                                 \
+		auto  da = (Da);                                                                                               \
+		sz	  b = (Begin), e = (End), t;                                                                               \
+		fault f = ark_darray_check_bounds (                                                                            \
+			ark_darray_ref (da), ark_darray_begin (da) + b, ark_darray_begin (da) + e, &t, ark_darray_meta (da)        \
+		);                                                                                                             \
+		ark_expect_on_success (f) {                                                                                    \
+			sz c = e - b + 1;                                                                                          \
+			$for (i, c) {                                                                                              \
+				InnerTypeDestructor (ark_darray_begin (da) + (b + i));                                                 \
+			}                                                                                                          \
+			ARK_MEMMOVE (ark_darray_begin (da) + b, ark_darray_begin (da) + e + 1, t * ark_darray_elem_szof (da));     \
+			da->_size -= c;                                                                                            \
+		}                                                                                                              \
+		f;                                                                                                             \
+	})
+
+#define __ark_darray_erase_5(da, f, b, e, t, Da, Begin, End, InnerTypeDestructor, ITDArgs)                             \
+	({                                                                                                                 \
+		auto  da = (Da);                                                                                               \
+		sz	  b = (Begin), e = (End), t;                                                                               \
+		fault f = ark_darray_check_bounds (                                                                            \
+			ark_darray_ref (da), ark_darray_begin (da) + b, ark_darray_begin (da) + e, &t, ark_darray_meta (da)        \
+		);                                                                                                             \
+		ark_expect_on_success (f) {                                                                                    \
+			sz c = e - b + 1;                                                                                          \
+			$for (i, c) {                                                                                              \
+				InnerTypeDestructor (ark_darray_begin (da) + (b + i), ark_pp_unwrap ITDArgs);                          \
+			}                                                                                                          \
+			ARK_MEMMOVE (ark_darray_begin (da) + b, ark_darray_begin (da) + e + 1, t * ark_darray_elem_szof (da));     \
+			da->_size -= c;                                                                                            \
+		}                                                                                                              \
+		f;                                                                                                             \
+	})
+
+/*
  * `ark_darray_delete_back`
  */
 #define __ark_darray_delete_back_2(da, f, c, Da, Count)                                                                \
@@ -581,6 +649,9 @@ typedef ark_darray (u0_p) ark_darray;
 		(f == $SUCCESS) ? $SUCCESS : ark_fault (ARK_DARRAY_POP_OVERFLOW);                                              \
 	})
 
+/*
+ * `ark_darray_delete_front`
+ */
 #define __ark_darray_delete_front_2(da, f, c, Da, Count)                                                               \
 	({                                                                                                                 \
 		auto  da = Da;                                                                                                 \
@@ -669,58 +740,42 @@ typedef ark_darray (u0_p) ark_darray;
 	})
 
 /*
- * `ark_darray_erase`
+ * `ark_darray_get`
  */
-#define __ark_darray_erase_3(da, f, b, e, t, Da, Begin, End)                                                           \
+#define __ark_darray_get_(da, i, x, Da, Idx)                                                                           \
 	({                                                                                                                 \
-		auto  da = (Da);                                                                                               \
-		sz	  b = (Begin), e = (End), t;                                                                               \
-		fault f = ark_darray_check_bounds (                                                                            \
-			ark_darray_ref (da), ark_darray_begin (da) + b, ark_darray_begin (da) + e, &t, ark_darray_meta (da)        \
-		);                                                                                                             \
-		ark_expect_on_success (f) {                                                                                    \
-			ARK_MEMMOVE (ark_darray_begin (da) + b, ark_darray_begin (da) + e + 1, t * ark_darray_elem_szof (da));     \
-			da->_size -= e - b + 1;                                                                                    \
+		auto da										   = Da;                                                           \
+		SZ	 i										   = Idx;                                                          \
+		ark_expect (ELEMENT, ark_darray_typeof (da)) x = {.unwrap = {}, ._fault = $NOP};                               \
+		if (i >= 0 && i < da->_size) {                                                                                 \
+			x.unwrap = da->_data[i];                                                                                   \
+			x._fault = $SUCCESS;                                                                                       \
+		} else {                                                                                                       \
+			x = ark_unexpected (                                                                                       \
+				ELEMENT, ARK_DARRAY_INDEX_OUT_OF_BOUNDS, "da->_size = %ld but index = %ld", da->_size, i               \
+			);                                                                                                         \
 		}                                                                                                              \
-		f;                                                                                                             \
+		x;                                                                                                             \
 	})
 
-#define __ark_darray_erase_4(da, f, b, e, t, Da, Begin, End, InnerTypeDestructor)                                      \
+/*
+ * `ark_darray_getref`
+ */
+#define __ark_darray_getref_(da, i, Da, Idx)                                                                           \
 	({                                                                                                                 \
-		auto  da = (Da);                                                                                               \
-		sz	  b = (Begin), e = (End), t;                                                                               \
-		fault f = ark_darray_check_bounds (                                                                            \
-			ark_darray_ref (da), ark_darray_begin (da) + b, ark_darray_begin (da) + e, &t, ark_darray_meta (da)        \
-		);                                                                                                             \
-		ark_expect_on_success (f) {                                                                                    \
-			sz c = e - b + 1;                                                                                          \
-			$for (i, c) {                                                                                              \
-				InnerTypeDestructor (ark_darray_begin (da) + (b + i));                                                 \
-			}                                                                                                          \
-			ARK_MEMMOVE (ark_darray_begin (da) + b, ark_darray_begin (da) + e + 1, t * ark_darray_elem_szof (da));     \
-			da->_size -= c;                                                                                            \
-		}                                                                                                              \
-		f;                                                                                                             \
+		auto  da = Da;                                                                                                 \
+		sz	  i	 = Idx;                                                                                                \
+		fault f	 = $NOP;                                                                                               \
+		if (i > 0 && i < da->_size) {                                                                                  \
+			f = $SUCCESS;                                                                                              \
+		};                                                                                                             \
+		(f == $SUCCESS) ? ark_expected (ARK_POINTER, da->_data + i)                                                    \
+						: ark_unexpected (ARK_POINTER, ARK_DARRAY_INDEX_OUT_OF_BOUNDS);                                \
 	})
 
-#define __ark_darray_erase_5(da, f, b, e, t, Da, Begin, End, InnerTypeDestructor, ITDArgs)                             \
-	({                                                                                                                 \
-		auto  da = (Da);                                                                                               \
-		sz	  b = (Begin), e = (End), t;                                                                               \
-		fault f = ark_darray_check_bounds (                                                                            \
-			ark_darray_ref (da), ark_darray_begin (da) + b, ark_darray_begin (da) + e, &t, ark_darray_meta (da)        \
-		);                                                                                                             \
-		ark_expect_on_success (f) {                                                                                    \
-			sz c = e - b + 1;                                                                                          \
-			$for (i, c) {                                                                                              \
-				InnerTypeDestructor (ark_darray_begin (da) + (b + i), ark_pp_unwrap ITDArgs);                          \
-			}                                                                                                          \
-			ARK_MEMMOVE (ark_darray_begin (da) + b, ark_darray_begin (da) + e + 1, t * ark_darray_elem_szof (da));     \
-			da->_size -= c;                                                                                            \
-		}                                                                                                              \
-		f;                                                                                                             \
-	})
-
+/*
+ * `ark_darray_view`
+ */
 #define __ark_darray_view_1(Da) ark_make_view ((Da)->_data, (Da)->_size, ark_darray_elem_szof (Da))
 
 #define __ark_darray_view_2(Da, Sz)                                                                                    \
@@ -730,18 +785,34 @@ typedef ark_darray (u0_p) ark_darray;
 		ark_make_view ((Da)->_data, (Da)->_size, ark_darray_elem_szof (Da));                                           \
 	})
 
+/*
+ * `ark_darray_slice`
+ */
+#define __ark_darray_slice_2(da, Typename, Da)                                                                         \
+	({                                                                                                                 \
+		auto da = (Da);                                                                                                \
+		$static_assert ($typematch (ark_darray_typeof (da), Typename));                                                \
+		ark_make_slice (Typename, Da->_data, Da->_size, 0, da->_size - 1);                                             \
+	})
+
+#define __ark_darray_slice_4(da, Typename, Da, Begin, End)                                                             \
+	({                                                                                                                 \
+		auto da = (Da);                                                                                                \
+		$static_assert ($typematch (ark_darray_typeof (da), Typename));                                                \
+		ark_make_slice (Typename, Da->_data, Da->_size, Begin, End);                                                   \
+	})
 
 ARKAPI __decl_overloadable__ __decl_nodiscard__ ark_darray_expect
 ark_make_darray_fn (ark_allocator allocator_, sz capacity_, sz hdr_sz_, sz elem_sz_, sz alignment_) __attr_noexcept__;
 
 __decl_static_inline__ __decl_overloadable__ __decl_nodiscard__ ark_darray_expect
 ark_make_darray_fn (ark_allocator allocator_, sz hdr_sz_, sz elem_sz_, sz alignment_) {
-	return ark_make_darray_fn (allocator_, arkstd_darray_init_capacity (), hdr_sz_, elem_sz_, alignment_);
+	return ark_make_darray_fn (allocator_, ARK_DARRAY_INIT_CAPACITY, hdr_sz_, elem_sz_, alignment_);
 }
 
 __decl_static_inline__ __decl_overloadable__ __decl_nodiscard__ ark_darray_expect
 ark_make_darray_fn (sz capacity_, sz hdr_sz_, sz elem_sz_, sz alignment_) {
-	return ark_make_darray_fn (arkstd_darray_allocator (), capacity_, hdr_sz_, elem_sz_, alignment_);
+	return ark_make_darray_fn (ARK_DARRAY_ALLOCATOR, capacity_, hdr_sz_, elem_sz_, alignment_);
 }
 
 ARKAPI __decl_nodiscard__ fault ark_darray_reserve_fn (

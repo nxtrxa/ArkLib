@@ -168,7 +168,7 @@ __ark_assert_fail_ (
 	...
 ) {
 	fflush (stderr);
-	fprintf (stderr, "assertion: %s failed:\n\t%s:%u in function %s:\n", assertion_, file, line_, func_);
+	fprintf (stderr, "\n\rassertion: %s failed:\n%s:%u in function %s: ", assertion_, file, line_, func_);
 	va_list va;
 	va_start (va);
 	vfprintf (stderr, fmt, va);

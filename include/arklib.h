@@ -89,9 +89,9 @@
 	#import "math/arkpair.h"
 	#import "math/arkvector.h"
 
-#else
+#else /* IMPORT ARKLIB */
 
-	#if defined(IMPORT_ARKALLOCATORS)
+	#if defined(IMPORT_ARK_ALLOCATORS)
 		#import "allocators/arkarena.h"
 		#import "allocators/arklibc_allocator.h"
 		#import "allocators/arkmonotonic_buffer.h"
@@ -115,9 +115,9 @@
 			#import "allocators/arkpool.h"
 		#endif
 
-	#endif
+	#endif /* IMPORT ARKLIB ALLOCATORS */
 
-	#if defined(IMPORT_ARKCORE)
+	#if defined(IMPORT_ARK_CORE)
 		#import "core/arkassoc_enum.h"
 		#import "core/arkbstring.h"
 		#import "core/arkistring_stream.h"
@@ -146,7 +146,7 @@
 
 	#endif
 
-	#if defined(IMPORT_ARKCOLLECTIONS)
+	#if defined(IMPORT_ARK_COLLECTIONS)
 		#import "collections/arkarray.h"
 		#import "collections/arkdarray.h"
 		#import "collections/arkiterator.h"
@@ -178,11 +178,16 @@
 
 	#endif
 
-	#if defined(IMPORT_ARKMATH)
+	#if defined(IMPORT_ARK_MATH)
+		#import "math/arkbits.h"
 		#import "math/arkpair.h"
 		#import "math/arkvector.h"
 
 	#else
+
+		#if defined(IMPORT_ARKBITS)
+			#import "math/arkbits.h"
+		#endif
 
 		#if defined(IMPORT_ARKPAIR)
 			#import "math/arkpair.h"
@@ -193,7 +198,7 @@
 		#endif
 
 	#endif
-	#if defined(IMPORT_ARKIO)
+	#if defined(IMPORT_ARK_IO)
 		#import "io/arkfilesystem.h"
 		#import "io/arkfstream.h"
 
@@ -208,7 +213,7 @@
 		#endif
 	#endif
 
-	#if defined(IMPORT_ARKALLOCATORS)
+	#if defined(IMPORT_ARK_ALLOCATORS)
 		#import "allocators/arkarena.h"
 		#import "allocators/arklibc_allocator.h"
 		#import "allocators/arkmonotonic_buffer.h"

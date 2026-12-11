@@ -12,7 +12,7 @@ ARK_BEGIN
 	#define GiB(N_) ((u64)(N_) << 30)
 #endif
 
-#define ARK_IS_C_ARRAY(Ptr_) $typeswitch (&(Ptr_), typeof (*(Ptr_)) (*)[] : true, default : false)
+#define ARK_IS_C_ARRAY(Expr) $typeswitch (&(Expr), typeof (*(Expr)) (*)[] : true, default : false)
 
 #define ARK_CARRAY_SIZEOF(CArray_) (sz) (sizeof (CArray_) / sizeof (*(CArray_)))
 

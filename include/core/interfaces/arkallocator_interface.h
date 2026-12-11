@@ -19,6 +19,7 @@
 #import <stdckdint.h>
 #import <string.h>
 
+#import "globals/arkallocator.h"
 #import "internals/arkdefs.h"
 #import "math/arkbits.h"
 
@@ -36,6 +37,8 @@ ARK_BEGIN
 	#define realloc_fn_t	  ark_realloc_fn_t
 	#define dealloc_fn_t	  ark_dealloc_fn_t
 #endif
+
+#define ark_impl_allocator() ark_allocator _allocator
 
 #define ark_talloc(...) ark_pp_concat (ark_talloc_, ark_pp_nargs (__VA_ARGS__)) (__VA_ARGS__)
 
@@ -251,8 +254,6 @@ bool ark_calc_alloc_size (sz* out_, sz hdr_sz_, sz count_, sz elem_sz_, sz align
 	*out_ = bytes;
 	return true;
 }
-
-ARKAPI __decl_nodiscard__ ark_allocator arkstd_allocator (u0) __attr_noexcept__;
 
 ARK_END
 

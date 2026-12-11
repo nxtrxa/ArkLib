@@ -36,22 +36,22 @@ typedef enum ark_io_print_flags : flag_t {
  */
 ARK_CLASS (ark_io_sink) {
 	fault (*write) (ark_io_sink* _self, CString _p, usz _n); /* whole chunks as input */
-	sz	  total;											 /* logical bytes accepted */
-	bool  dry;												 /* engine-internal: validation pass */
-	bool  buffered;											 /* memory sinks: skip staging (write is just a memcpy) */
-	char* stage;											 /* owned by the outermost `ark_io_sink_print` call */
-	usz	  staged;
+	sz	  _total;											 /* logical bytes accepted */
+	bool  _dry;												 /* engine-internal: validation pass */
+	bool  _buffered;										 /* memory sinks: skip staging (write is just a memcpy) */
+	char* _stage;											 /* owned by the outermost `ark_io_sink_print` call */
+	usz	  _staged;
 };
 
 /*
  * format spec: {:[[fill]align][+][#][0][width][.prec][type]}
  */
 ARK_CLASS (ark_io_spec) {
-	char fill, align; /* align: '<' '>' '^', 0 = per-type default */
-	bool plus, zero, alt;
-	char type; /* 0 = default for the argument's type      */
-	u32	 width;
-	i32	 prec; /* -1 = unset                               */
+	char _fill, _align; /* align: '<' '>' '^', 0 = per-type default */
+	bool _plus, _zero, _alt;
+	char _type; /* 0 = default for the argument's type      */
+	u32	 _width;
+	i32	 _prec; /* -1 = unset                               */
 };
 
 typedef $fn (fault, ark_io_formatter_fn_t) (ark_io_sink* _self, const ark_io_spec* spec_, U0* obj_);
@@ -145,6 +145,18 @@ __decl_static_inline__ ark_io_expr __ark_io_wstrn_fn_ (WCString s_, sz n_) {
 	};
 }
 
+
+#define ark_io_str_adapter(Typename)                                                                                   \
+	__decl_static_inline__ ark_io_expr ark_pp_concat (__ark_io_, Typename, _fn_) (Typename s_) {                       \
+		return __ark_io_strn_fn_ ((CString)s_._data, s_._len);                                                         \
+	}
+
+#define ark_io_wstr_adapter(Typename)                                                                                  \
+	__decl_static_inline__ ark_io_expr ark_pp_concat (__ark_io_, Typename, _fn_) (Typename s_) {                       \
+		return __ark_io_wstrn_fn_ ((WCString)s_._data, s_._len);                                                       \
+	}
+
+
 ARK_STRING_TYPES (ark_io_str_adapter)
 ARK_WSTRING_TYPES (ark_io_wstr_adapter)
 
@@ -157,7 +169,8 @@ ARK_WSTRING_TYPES (ark_io_wstr_adapter)
 #endif
 
 /* No `default:`. An unsupported type is a hard compile error.
- * `i32 *` is rejected on purpose: cast to (const void *) to print an address.
+ *
+ * NOTE: `i32 *` is interpreted as a wide string.
  */
 // clang-format off
 #define ark_io_dispatch(X)                                                                                             \
@@ -198,25 +211,46 @@ ARK_WSTRING_TYPES (ark_io_wstr_adapter)
 /*
  * Public symbols
  */
+/**
+ *  @name  `ark_io_emit`
+ *  @kind   function-macro (function wrapper)
+ *  @brief  emit text to SINK. usefull for user-defined printers.
+ *
+ *  @param  Sink [ark_io_sink*] : target sink.
+ *  @param  Args [generic]      : variadic arguments to print.
+ *
+ *  @return fault value
+ **/
+#define ark_io_emit(Sink, ...) ark_io_emit_fn ((Sink), nullptr, __ark_io_pack_args_ (__VA_ARGS__))
 
-#define ark_io_emit(S, ...)		  ark_io_emit_fn ((S), nullptr, __ark_io_pack_args_ (__VA_ARGS__))
-#define ark_io_emitf(S, Fmt, ...) ark_io_emit_fn ((S), (Fmt), __ark_io_pack_args_ (__VA_ARGS__))
+/**
+ *  @name  `ark_io_emitf`
+ *  @kind   function-macro (function wrapper)
+ *  @brief  emit formatted text to SINK. usefull for user-defined printers.
+ *
+ *  @param  Sink [ark_io_sink*] : target sink.
+ *  @param  Fmt  [CString]      : string format.
+ *  @param  Args [generic]      : variadic arguments to print.
+ *
+ *  @return [fault] : 0 on success or a negative value on error
+ **/
+#define ark_io_emitf(Sink, Fmt, ...) ark_io_emit_fn ((Sink), (Fmt), __ark_io_pack_args_ (__VA_ARGS__))
 
 /**
  * @name  ark_fprint
- * @kind  macro (function wrapper)
+ * @kind  function-macro (function wrapper)
  * @brief print to STREAM.
  *
  * @param Stream         : target stream e.g stdout, stderr, etc.
  * @param Args <generic> : variadic arguments to print.
  *
- * @return ark_io_print_expect : total bytes written to STREAM or a fault.
+ * @return [ark_io_print_expect] : total bytes written to STREAM or a fault.
  **/
 #define ark_fprint(Stream, ...) ark_io_fprint_fn ((Stream), ARK_IO_PF_NONE, nullptr, __ark_io_pack_args_ (__VA_ARGS__))
 
 /**
  * @name  ark_fprint
- * @kind  macro (function wrapper)
+ * @kind  function-macro (function wrapper)
  * @brief print to STREAM.
  *
  * @param Stream         : target stream e.g stdout, stderr, etc.
@@ -253,29 +287,34 @@ ARK_WSTRING_TYPES (ark_io_wstr_adapter)
 	ark_io_snprint_fn ((B), (N), ARK_IO_PF_NEWLINE, (Fmt), __ark_io_pack_args_ (__VA_ARGS__))
 
 
-ARKAPI fault ark_io_emit_fn (ark_io_sink* __noalias__ s, CString __restrict__ fmt, sz n, ark_variadic (ark_io_expr, n));
+ARKAPI fault
+ark_io_emit_fn (ark_io_sink* __noalias__ _s, CString __restrict__ _fmt, sz _n, ark_variadic (ark_io_expr, _n));
 
 ARKAPI ark_io_print_expect ark_io_sink_print (
-	ark_io_sink* __noalias__ s,
-	ark_io_print_flags		 fl,
-	CString __restrict__ fmt,
-	sz n,
-	ark_variadic (ark_io_expr, n, args)
+	ark_io_sink* __noalias__ _s,
+	ark_io_print_flags		 _fl,
+	CString __restrict__ _fmt,
+	sz _n,
+	ark_variadic (ark_io_expr, _n, _args)
 );
 
 ARKAPI ark_io_print_expect ark_io_fprint_fn (
-	FILE* __noalias__ f, ark_io_print_flags fl, CString __restrict__ fmt, sz n, ark_variadic (ark_io_expr, n, args)
+	FILE* __noalias__  _f,
+	ark_io_print_flags _fl,
+	CString __restrict__ _fmt,
+	sz _n,
+	ark_variadic (ark_io_expr, _n, _args)
 );
 
 /* Returns bytes that WOULD be written (snprintf semantics), or a negative
  * ark_print_err. */
 ARKAPI ark_io_print_expect ark_io_snprint_fn (
-	char* __nullable__ buf,
-	sz				   cap,
-	ark_io_print_flags fl,
-	CString __restrict__ fmt,
-	sz n,
-	ark_variadic (ark_io_expr, n, args)
+	char* __nullable__ _buff,
+	sz				   _cap,
+	ark_io_print_flags _fl,
+	CString __restrict__ _fmt,
+	sz _n,
+	ark_variadic (ark_io_expr, _n, _args)
 );
 
 

@@ -9,7 +9,7 @@ ARKEXPORT const ark_allocator_vtable ark_libc_allocator_vtable = {
 	._type	  = ARK_DYNAMIC_ALLOCATOR,
 };
 
-ARKXWEAK u0* ark_libc_alloc (u0*, sz size_, sz alignment_) {
+ARKWEAK u0* ark_libc_alloc (u0*, sz size_, sz alignment_) {
 	$assert_internal (ark_math_is_pow2 (alignment_) && "alignment must be a power of 2");
 	if (!size_) return nullptr;
 	if (alignment_ <= ARK_MATH_MAX_ALIGN) {
@@ -19,7 +19,7 @@ ARKXWEAK u0* ark_libc_alloc (u0*, sz size_, sz alignment_) {
 	}
 }
 
-ARKXWEAK u0* ark_libc_realloc (u0*, u0* ptr_, sz old_sz_, sz new_sz_, sz alignment_) {
+ARKWEAK u0* ark_libc_realloc (u0*, u0* ptr_, sz old_sz_, sz new_sz_, sz alignment_) {
 	$assert_internal (ark_math_is_pow2 (alignment_) && "alignment must be a power of 2");
 	if (!ptr_) {
 		return ark_libc_alloc (nullptr, new_sz_, alignment_);
@@ -43,7 +43,7 @@ ARKXWEAK u0* ark_libc_realloc (u0*, u0* ptr_, sz old_sz_, sz new_sz_, sz alignme
 	}
 }
 
-ARKXWEAK u0 ark_libc_dealloc (u0*, u0* __restrict__ ptr_) {
+ARKWEAK u0 ark_libc_dealloc (u0*, u0* __restrict__ ptr_) {
 	ARK_DCHECK (!ptr_, {
 		ARK_WARN ("passed nullptr");
 		return;

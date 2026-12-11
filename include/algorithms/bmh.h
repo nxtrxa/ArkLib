@@ -38,7 +38,7 @@ ARKAPI __decl_overloadable__ ark_expect_offsets ark_regx_indexes_fn (
 
 __decl_overloadable__ __decl_flatten__ __decl_static_inline__ ark_expect_offsets
 ark_regx_indexes_fn (ark_string_view haystack_, ark_string_view pattern_, u32* __noalias__ occs_) __attr_noexcept__ {
-	return ark_regx_indexes_fn (arkstd_allocator (), haystack_, pattern_, occs_);
+	return ark_regx_indexes_fn (ARK_ALLOCATOR, haystack_, pattern_, occs_);
 }
 
 ARK_END

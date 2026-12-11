@@ -40,14 +40,12 @@ ARK_BEGIN
 	#define sync_arena_alloc		 ark_sync_arena_alloc
 #endif
 
-#define ark_class_sync_arena(FaultHandler_, Arena_, ...)                                                               \
-	__attr_cleanup__ (ark_sync_arena_cleanup) ark_sync_arena* Arena_                                                   \
-		= ark_catch (ark_make_sync_arena (__VA_ARGS__), __ark_fault_, FaultHandler_ (__ark_fault_))
+#define ark_class_sync_arena(Arena_, FaultHandler_, Args...)                                                           \
+	__attr_cleanup__ (ark_sync_arena_cleanup)                                                                          \
+		ark_sync_arena* Arena_ = ark_catch (ark_make_sync_arena (Args), __ark_fault_, FaultHandler_ (__ark_fault_))
 
-#define ark_class_sync_arena_unsafe(Arena_, ...)                                                                       \
+#define ark_class_sync_arena_unwrap(Arena_, ...)                                                                       \
 	__attr_cleanup__ (ark_sync_arena_cleanup) ark_sync_arena* Arena_ = ark_make_sync_arena (__VA_ARGS__).unwrap
-
-#define ARK_EXPECT_CONTEXT ARK_SYNC_ARENA
 
 enum __attr_flag_enum__ : flag_t {
 	ARK_SYNC_ARENA_DEFAULT		 = 0,
@@ -57,7 +55,6 @@ enum __attr_flag_enum__ : flag_t {
 };
 
 ARK_CLASS (ark_sync_arena);
-struct region;
 
 typedef ark_expect (ARKSYNC_ARENA, ark_sync_arena*) ark_expect_sync_arena;
 
@@ -101,9 +98,6 @@ __decl_static_inline__ ark_allocator ark_sync_arena_allocator (ark_sync_arena* s
 		._vptr = &ark_sync_arena_allocator_vtable,
 	};
 }
-
-
-#undef ARK_EXPECT_CONTEXT
 
 ARK_END
 

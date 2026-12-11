@@ -1,11 +1,12 @@
 #import "algorithms/bmh.h"
+
 #import "collections/arkarray.h"
 #import "collections/arkdarray.h"
 #import "core/arkstring.h"
 
 ARK_BEGIN
 
-ARKEXPORT __decl_overloadable__ ark_expect_offsets ark_string_find_offsets_fn (
+ARKEXPORT __decl_overloadable__ ark_expect_offsets ark_regx_indexes_fn (
 	ark_allocator allocator_, ark_string_view haystack_, ark_string_view pattern_, u32* __noalias__ occs_
 ) {
 	if (pattern_._len > haystack_._len || pattern_._len == 0) return ark_unexpected (ARKBMH, ARK_BMH_INVALID_PATTERN);

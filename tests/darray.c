@@ -7,61 +7,34 @@ ARK_BEGIN
 #define defer _Defer
 
 int main () {
-	ark_darray (ark_string_view) svs = ark_make_darray (ark_string_view).unwrap;
-	ark_darray (i32) ints			 = ark_make_darray (i32).unwrap;
+	// ark_class_sync_arena_unwrap (main_arena);
+	ark_monotonic_buffer (mbuff);
+	ark_class_darray_unwrap (i32, da, ark_monotonic_buffer_allocator (mbuff), 0);
 
-	defer {
-		ark_dump_struct (svs);
-		ark_dump_struct (ints);
-		ark_destroy_darray (svs);
-		ark_destroy_darray (ints);
-	}
+	ark_darray_vpush_back (da, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10);
 
-	$catch_fault (ark_darray_static_push_back (svs, ark_make_string_view ("0 - S T R I N G")), f) {
-		printf ("%s\n", f->_to_str);
-	}
-	$catch_fault (ark_darray_static_push_back (svs, ark_make_string_view ("1 - S T R I N G")), f) {
-		printf ("%s\n", f->_to_str);
-	}
-	$catch_fault (ark_darray_static_push_back (svs, ark_make_string_view ("2 - S T R I N G")), f) {
-		printf ("%s\n", f->_to_str);
-	}
-	$catch_fault (ark_darray_static_push_back (svs, ark_make_string_view ("3 - S T R I N G")), f) {
-		printf ("%s\n", f->_to_str);
+	$foreach (e $in_darray (da)) {
+		$catch (ark_printf ("{} ", *e), f, ark_dump_fault (f));
 	}
 
-	$catch_fault (ark_darray_static_push_back (svs, ark_make_string_view ("4 - S T R I N G")), f) {
-		printf ("%s\n", f->_to_str);
+	putchar ('\n');
+	i32 a = ark_darray_get (da, 10).unwrap;
+
+	(u0) ark_printn (a);
+
+	putchar ('\n');
+
+	ark_slice (i32) sl = ark_darray_slice (i32, da);
+
+	$foreach (e $in_slice (sl)) {
+		$catch (ark_printf ("{} ", *e), f, ark_dump_fault (f));
 	}
 
+	putchar ('\n');
 
-	$catch_fault (ark_darray_static_push_back (ints, 0), f) {
-		printf ("%s\n", f->_to_str);
+	ark_monotonic_buffer_scope (mbuff) {
+		i32* arr = ark_monotonic_buffer_alloc (mbuff, 10, 4);
 	}
-	$catch_fault (ark_darray_static_push_back (ints, 1), f) {
-		printf ("%s\n", f->_to_str);
-	}
-	$catch_fault (ark_darray_static_push_back (ints, 2), f) {
-		printf ("%s\n", f->_to_str);
-	}
-	$catch_fault (ark_darray_static_push_back (ints, 3), f) {
-		printf ("%s\n", f->_to_str);
-	}
-
-	$catch_fault (ark_darray_static_push_back (ints, 4), f) {
-		printf ("%s\n", f->_to_str);
-	}
-
-	ark_iterator (ark_string_view) svs_it = ark_darray_iterator (ark_string_view, svs);
-	ark_iterator (i32) ints_it			  = ark_darray_iterator (i32, ints);
-
-	ark_iterator_zip (x, svs_it, ints_it) {
-		ark_printn (x.it1->_data, *x.it2);
-	}
-
-	// ark_iterate (x, ints_it) {
-	// 	ark_printn (*x);
-	// }
 
 	return 0;
 }

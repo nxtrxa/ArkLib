@@ -33,14 +33,14 @@ ARK_BEGIN
 #define __ark_make_iterator_2(Typename, CArray)                                                                        \
 	({                                                                                                                 \
 		$static_assert ($typematch (Typename, (*(CArray))));                                                           \
-		auto ___begin__						  = (CArray);                                                              \
-		auto ___end__						  = ((CArray) + countof (CArray));                                         \
-		ark_iterator (Typename) ___iterator__ = {                                                                      \
+		auto ___begin__						= (CArray);                                                                \
+		auto ___end__						= ((CArray) + countof (CArray));                                           \
+		ark_iterator (Typename) __iterator_ = {                                                                        \
 			._begin	  = ___begin__,                                                                                    \
 			._end	  = ___end__,                                                                                      \
 			._current = ___begin__,                                                                                    \
 		};                                                                                                             \
-		___iterator__;                                                                                                 \
+		__iterator_;                                                                                                   \
 	})
 
 #define __ark_make_iterator_3(Typename, Begin, End)                                                                    \
